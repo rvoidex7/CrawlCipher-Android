@@ -1,11 +1,9 @@
 package com.crawlcipher.wrapper
 
-import android.content.Context
 import java.nio.charset.StandardCharsets
 import kotlin.concurrent.thread
 
 class TerminalHost(
-    context: Context,
     private val listener: Listener
 ) {
     interface Listener {
@@ -13,7 +11,6 @@ class TerminalHost(
         fun onStatus(text: String)
     }
 
-    private val binaryProvider = RuntimeBinaryProvider(context)
     private val debugLog = RuntimeDebugLog()
     private val lock = Any()
     private var session: PtySession? = null
@@ -25,22 +22,13 @@ class TerminalHost(
             }
         }
 
-        val launch = binaryProvider.prepareLaunchCommand()
-        if (launch is RuntimeBinaryProvider.LaunchPreparation.Error) {
-            listener.onStatus(launch.message)
-            debugLog.add("error", launch.message)
-            return
-        }
-        val config = (launch as RuntimeBinaryProvider.LaunchPreparation.Success).config
-
         val launchedSession = try {
             PtySession.start(
-                executablePath = config.executable.absolutePath,
-                args = config.arguments,
-                workingDirectory = binaryProvider.runtimeDirectory.absolutePath
+                rows = 24,
+                cols = 80
             )
         } catch (error: Exception) {
-            val message = "Failed to launch PTY runtime: ${error.message}"
+            val message = "Failed to start in-process Rust runtime: ${error.message}"
             listener.onStatus(message)
             debugLog.add("error", message)
             return
@@ -50,8 +38,7 @@ class TerminalHost(
             session = launchedSession
         }
 
-        listener.onStatus("Runtime started: ${config.executable.name}")
-        debugLog.add("runtime", "Started ${config.executable.absolutePath} ${config.arguments.joinToString(" ")}")
+        debugLog.add("runtime", "Started the Rust TUI through the app's native library")
 
         thread(name = "runtime-output-reader", isDaemon = true) {
             readOutput(launchedSession)
@@ -97,7 +84,6 @@ class TerminalHost(
         } ?: return
 
         activeSession.stop()
-        activeSession.close()
         debugLog.add("runtime", "Runtime stop requested")
     }
 

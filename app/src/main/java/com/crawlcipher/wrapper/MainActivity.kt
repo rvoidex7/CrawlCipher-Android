@@ -6,7 +6,9 @@ import android.webkit.WebView
 import android.widget.Button
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import kotlin.math.max
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : AppCompatActivity() {
     private lateinit var terminalWebView: WebView
@@ -15,13 +17,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        hideSystemBars()
         setContentView(R.layout.activity_main)
 
         terminalWebView = findViewById(R.id.terminalWebView)
-        terminalRenderer = TerminalWebRenderer(terminalWebView)
-        terminalRenderer.initialize()
-
-        terminalHost = TerminalHost(applicationContext, object : TerminalHost.Listener {
+        terminalHost = TerminalHost(object : TerminalHost.Listener {
             override fun onOutput(text: String) {
                 runOnUiThread {
                     terminalRenderer.appendOutput(text)
@@ -34,6 +35,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+
+        terminalRenderer = TerminalWebRenderer(terminalWebView) { rows, cols ->
+            terminalHost.resize(rows, cols)
+        }
+        terminalRenderer.initialize()
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
         findViewById<Button>(R.id.controlDown).setOnClickListener { sendControl("\u001B[B") }
@@ -48,17 +54,19 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         terminalHost.start()
-        terminalWebView.post {
-            val cols = max(20, terminalWebView.width / 9)
-            val rows = max(10, terminalWebView.height / 18)
-            terminalHost.resize(rows = rows, cols = cols)
-        }
     }
 
     override fun onDestroy() {
         terminalHost.stop()
         terminalWebView.destroy()
         super.onDestroy()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            hideSystemBars()
+        }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -85,7 +93,7 @@ class MainActivity : AppCompatActivity() {
             }
             else -> {
                 val unicode = event?.unicodeChar ?: 0
-                if (unicode > 0 && !event.isCtrlPressed && !event.isAltPressed) {
+                if (unicode > 0 && event != null && !event.isCtrlPressed && !event.isAltPressed) {
                     terminalHost.send(String(charArrayOf(unicode.toChar())))
                     true
                 } else {
@@ -105,5 +113,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun sendControl(payload: String) {
         terminalHost.send(payload)
+    }
+
+    private fun hideSystemBars() {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
     }
 }

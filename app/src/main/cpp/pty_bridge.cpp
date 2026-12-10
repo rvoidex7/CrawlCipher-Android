@@ -2,83 +2,58 @@
 #include <android/log.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <signal.h>
+
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
-#include <sys/types.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
-#include <string>
+#include <mutex>
+#include <thread>
 #include <vector>
+
+extern "C" int crawlcipher_run();
+extern "C" void crawlcipher_reset_stop();
+extern "C" void crawlcipher_request_stop();
 
 namespace {
 constexpr const char* LOG_TAG = "crawlcipher_pty";
 
 struct PtySession {
-    pid_t pid;
     int masterFd;
+    std::thread runtimeThread;
+    std::mutex joinMutex;
+    int exitCode = -1;
 };
 
 void logError(const char* message) {
     __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "%s: %s", message, strerror(errno));
 }
 
-std::string toString(JNIEnv* env, jstring value) {
-    if (value == nullptr) {
-        return {};
+void restoreDescriptor(int savedFd, int targetFd) {
+    if (savedFd >= 0) {
+        dup2(savedFd, targetFd);
+        close(savedFd);
     }
-    const char* raw = env->GetStringUTFChars(value, nullptr);
-    std::string result(raw ? raw : "");
-    if (raw) {
-        env->ReleaseStringUTFChars(value, raw);
-    }
-    return result;
 }
 
-std::vector<std::string> toStringVector(JNIEnv* env, jobjectArray values) {
-    std::vector<std::string> result;
-    if (values == nullptr) {
-        return result;
+int joinRuntime(PtySession* session) {
+    std::lock_guard<std::mutex> guard(session->joinMutex);
+    if (session->runtimeThread.joinable()) {
+        session->runtimeThread.join();
     }
-
-    const jsize length = env->GetArrayLength(values);
-    result.reserve(static_cast<size_t>(length));
-    for (jsize i = 0; i < length; ++i) {
-        auto item = reinterpret_cast<jstring>(env->GetObjectArrayElement(values, i));
-        result.emplace_back(toString(env, item));
-        env->DeleteLocalRef(item);
-    }
-    return result;
-}
-
-pid_t statusToExitCode(int status) {
-    if (WIFEXITED(status)) {
-        return WEXITSTATUS(status);
-    }
-    if (WIFSIGNALED(status)) {
-        return 128 + WTERMSIG(status);
-    }
-    return status;
+    return session->exitCode;
 }
 } // namespace
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_com_crawlcipher_wrapper_PtyBridge_nativeStart(
-    JNIEnv* env,
+Java_com_crawlcipher_wrapper_PtyBridge_nativeStartRuntime(
+    JNIEnv*,
     jobject,
-    jstring executablePath,
-    jobjectArray args,
-    jstring workingDirectory,
     jint rows,
     jint cols
 ) {
-    std::string executable = toString(env, executablePath);
-    if (executable.empty()) {
-        return 0;
-    }
-
     int masterFd = posix_openpt(O_RDWR | O_NOCTTY);
     if (masterFd < 0) {
         logError("posix_openpt failed");
@@ -91,9 +66,16 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeStart(
         return 0;
     }
 
-    char slaveNameBuffer[128] = {};
-    if (ptsname_r(masterFd, slaveNameBuffer, sizeof(slaveNameBuffer)) != 0) {
+    char slaveName[128] = {};
+    if (ptsname_r(masterFd, slaveName, sizeof(slaveName)) != 0) {
         logError("ptsname_r failed");
+        close(masterFd);
+        return 0;
+    }
+
+    int slaveFd = open(slaveName, O_RDWR);
+    if (slaveFd < 0) {
+        logError("Opening PTY slave failed");
         close(masterFd);
         return 0;
     }
@@ -101,60 +83,38 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeStart(
     struct winsize size {};
     size.ws_row = static_cast<unsigned short>(rows > 0 ? rows : 24);
     size.ws_col = static_cast<unsigned short>(cols > 0 ? cols : 80);
-    ioctl(masterFd, TIOCSWINSZ, &size);
-
-    std::vector<std::string> arguments = toStringVector(env, args);
-    std::string cwd = toString(env, workingDirectory);
-
-    pid_t pid = fork();
-    if (pid < 0) {
-        logError("fork failed");
+    if (ioctl(masterFd, TIOCSWINSZ, &size) != 0) {
+        logError("Setting PTY size failed");
+        close(slaveFd);
         close(masterFd);
         return 0;
     }
 
-    if (pid == 0) {
-        setsid();
-        int slaveFd = open(slaveNameBuffer, O_RDWR);
-        if (slaveFd < 0) {
-            _exit(127);
+    auto* session = new PtySession{masterFd};
+    crawlcipher_reset_stop();
+    session->runtimeThread = std::thread([session, slaveFd]() {
+        const int savedStdin = dup(STDIN_FILENO);
+        const int savedStdout = dup(STDOUT_FILENO);
+        const int savedStderr = dup(STDERR_FILENO);
+
+        if (savedStdin < 0 || savedStdout < 0 || savedStderr < 0 ||
+            dup2(slaveFd, STDIN_FILENO) < 0 ||
+            dup2(slaveFd, STDOUT_FILENO) < 0 ||
+            dup2(slaveFd, STDERR_FILENO) < 0) {
+            logError("Redirecting terminal descriptors failed");
+            session->exitCode = 1;
+        } else {
+            session->exitCode = crawlcipher_run();
         }
 
-        ioctl(slaveFd, TIOCSCTTY, 0);
-        dup2(slaveFd, STDIN_FILENO);
-        dup2(slaveFd, STDOUT_FILENO);
-        dup2(slaveFd, STDERR_FILENO);
-        if (slaveFd > STDERR_FILENO) {
-            close(slaveFd);
-        }
-        close(masterFd);
+        fflush(stdout);
+        fflush(stderr);
+        close(slaveFd);
+        restoreDescriptor(savedStdin, STDIN_FILENO);
+        restoreDescriptor(savedStdout, STDOUT_FILENO);
+        restoreDescriptor(savedStderr, STDERR_FILENO);
+    });
 
-        if (!cwd.empty()) {
-            chdir(cwd.c_str());
-        }
-
-        std::vector<std::vector<char>> argvStorage;
-        argvStorage.reserve(arguments.size() + 1);
-
-        argvStorage.emplace_back(executable.begin(), executable.end());
-        argvStorage.back().push_back('\0');
-        for (const auto& argument : arguments) {
-            argvStorage.emplace_back(argument.begin(), argument.end());
-            argvStorage.back().push_back('\0');
-        }
-
-        std::vector<char*> argv;
-        argv.reserve(argvStorage.size() + 1);
-        for (auto& item : argvStorage) {
-            argv.push_back(item.data());
-        }
-        argv.push_back(nullptr);
-
-        execv(executable.c_str(), argv.data());
-        _exit(127);
-    }
-
-    auto* session = new PtySession{pid, masterFd};
     return reinterpret_cast<jlong>(session);
 }
 
@@ -173,13 +133,13 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeRead(
     }
 
     std::vector<jbyte> temp(static_cast<size_t>(length));
-    ssize_t readCount = read(session->masterFd, temp.data(), static_cast<size_t>(length));
-    if (readCount <= 0) {
-        return static_cast<jint>(readCount);
+    const ssize_t count = read(session->masterFd, temp.data(), static_cast<size_t>(length));
+    if (count <= 0) {
+        return -1;
     }
 
-    env->SetByteArrayRegion(buffer, offset, static_cast<jsize>(readCount), temp.data());
-    return static_cast<jint>(readCount);
+    env->SetByteArrayRegion(buffer, offset, static_cast<jsize>(count), temp.data());
+    return static_cast<jint>(count);
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -198,8 +158,8 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeWrite(
 
     std::vector<jbyte> temp(static_cast<size_t>(length));
     env->GetByteArrayRegion(data, offset, length, temp.data());
-    ssize_t wrote = write(session->masterFd, temp.data(), static_cast<size_t>(length));
-    return static_cast<jint>(wrote);
+    const ssize_t count = write(session->masterFd, temp.data(), static_cast<size_t>(length));
+    return static_cast<jint>(count);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -218,7 +178,9 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeResize(
     struct winsize size {};
     size.ws_row = static_cast<unsigned short>(rows > 0 ? rows : 24);
     size.ws_col = static_cast<unsigned short>(cols > 0 ? cols : 80);
-    ioctl(session->masterFd, TIOCSWINSZ, &size);
+    if (ioctl(session->masterFd, TIOCSWINSZ, &size) != 0) {
+        logError("Resizing PTY failed");
+    }
 }
 
 extern "C" JNIEXPORT jint JNICALL
@@ -228,13 +190,7 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeWait(
     jlong handle
 ) {
     auto* session = reinterpret_cast<PtySession*>(handle);
-    if (session == nullptr) {
-        return -1;
-    }
-
-    int status = 0;
-    waitpid(session->pid, &status, 0);
-    return statusToExitCode(status);
+    return session == nullptr ? -1 : joinRuntime(session);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -243,11 +199,9 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeStop(
     jobject,
     jlong handle
 ) {
-    auto* session = reinterpret_cast<PtySession*>(handle);
-    if (session == nullptr) {
-        return;
+    if (handle != 0) {
+        crawlcipher_request_stop();
     }
-    kill(session->pid, SIGTERM);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -260,6 +214,9 @@ Java_com_crawlcipher_wrapper_PtyBridge_nativeClose(
     if (session == nullptr) {
         return;
     }
+
+    crawlcipher_request_stop();
+    joinRuntime(session);
     close(session->masterFd);
     delete session;
 }

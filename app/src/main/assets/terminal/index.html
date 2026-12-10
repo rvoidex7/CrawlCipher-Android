@@ -14,25 +14,31 @@
       font-family: monospace;
     }
     #terminal {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      height: calc(100% - 24px);
+      height: 100%;
     }
     #status {
-      height: 24px;
-      line-height: 24px;
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
       font-size: 12px;
       color: #8cc6ff;
-      border-top: 1px solid #2b2b2b;
-      padding: 0 8px;
+      background: rgba(0, 0, 0, 0.75);
+      padding: 4px 8px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      pointer-events: none;
     }
   </style>
 </head>
 <body>
 <div id="terminal"></div>
-<div id="status">Initializing runtime...</div>
+<div id="status"></div>
 <script src="xterm.min.js"></script>
 <script>
   const term = new Terminal({
@@ -40,6 +46,10 @@
     cursorBlink: false,
     scrollback: 5000,
     allowProposedApi: false,
+    fontFamily: 'monospace',
+    fontSize: 14,
+    lineHeight: 1,
+    letterSpacing: 0,
     theme: {
       background: '#101010',
       foreground: '#D8FFD8',
@@ -47,6 +57,38 @@
     }
   });
   term.open(document.getElementById('terminal'));
+
+  let lastGrid = '';
+  function resizeToFit() {
+    const container = document.getElementById('terminal');
+    const screen = container.querySelector('.xterm-screen');
+    if (!screen) {
+      requestAnimationFrame(resizeToFit);
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const screenRect = screen.getBoundingClientRect();
+    const cellWidth = screenRect.width / term.cols;
+    const cellHeight = screenRect.height / term.rows;
+    if (cellWidth <= 0 || cellHeight <= 0 || containerRect.width <= 0 || containerRect.height <= 0) {
+      requestAnimationFrame(resizeToFit);
+      return;
+    }
+
+    const cols = Math.max(1, Math.floor(containerRect.width / cellWidth));
+    const rows = Math.max(1, Math.floor(containerRect.height / cellHeight));
+    const grid = `${cols}x${rows}`;
+    if (grid !== lastGrid) {
+      lastGrid = grid;
+      term.resize(cols, rows);
+      window.CrawlCipherTerminalBridge.onSizeChanged(rows, cols);
+    }
+  }
+
+  new ResizeObserver(resizeToFit).observe(document.getElementById('terminal'));
+  window.addEventListener('resize', resizeToFit);
+  requestAnimationFrame(resizeToFit);
 
   function decodeBase64(value) {
     try {
@@ -61,7 +103,9 @@
       term.write(decodeBase64(encoded));
     },
     setStatusBase64: function (encoded) {
-      document.getElementById('status').textContent = decodeBase64(encoded);
+      const status = document.getElementById('status');
+      status.textContent = decodeBase64(encoded);
+      status.style.display = status.textContent ? 'block' : 'none';
     }
   };
 </script>

@@ -2,16 +2,11 @@ package com.crawlcipher.wrapper
 
 object PtyBridge {
     init {
+        System.loadLibrary("crawlcipher_runtime")
         System.loadLibrary("crawlcipher_pty")
     }
 
-    external fun nativeStart(
-        executablePath: String,
-        args: Array<String>,
-        workingDirectory: String,
-        rows: Int,
-        cols: Int
-    ): Long
+    external fun nativeStartRuntime(rows: Int, cols: Int): Long
 
     external fun nativeRead(handle: Long, buffer: ByteArray, offset: Int, length: Int): Int
     external fun nativeWrite(handle: Long, data: ByteArray, offset: Int, length: Int): Int

@@ -45,21 +45,12 @@ class PtySession private constructor(handle: Long) {
 
     companion object {
         fun start(
-            executablePath: String,
-            args: List<String>,
-            workingDirectory: String,
             rows: Int = 24,
             cols: Int = 80
         ): PtySession {
-            val handle = PtyBridge.nativeStart(
-                executablePath = executablePath,
-                args = args.toTypedArray(),
-                workingDirectory = workingDirectory,
-                rows = rows,
-                cols = cols
-            )
+            val handle = PtyBridge.nativeStartRuntime(rows = rows, cols = cols)
             if (handle == 0L) {
-                throw IOException("Failed to allocate PTY runtime session")
+                throw IOException("Failed to start the in-process Rust PTY runtime")
             }
             return PtySession(handle)
         }
