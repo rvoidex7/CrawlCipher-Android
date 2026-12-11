@@ -1,44 +1,88 @@
 # CrawlCipher-Android
 
-CrawlCipher-Android wrapper project.
+An Android wrapper prototype for the CrawlCipher game. The app hosts the Rust TUI in its own process, renders its terminal output in an embedded emulator, and forwards touch and hardware input to the game.
 
-## Scope
-This repository provides an Android wrapper host for the main project at `https://github.com/rvoidex7/CrawlCipher`.
+## How it works
 
-- Runtime-agnostic architecture (no game feature logic in wrapper code)
-- PTY-backed Rust TUI hosted inside the Android app process
-- Embedded terminal emulator renderer for ANSI/alternate screen/cursor behavior
-- Control overlay + hardware key forwarding (wrapper is not exposed as command-shell UX)
+The Android app does not launch a copied executable or require Termux:
 
-## Android Runtime Prototype
+1. `libcrawlcipher_runtime.so` is the Rust TUI compiled as an Android ARM64 shared library. The JNI PTY bridge starts its exported runtime entry point on a native thread inside the app process.
+2. `libcrawlcipher_pty.so` creates a pseudo-terminal (PTY). Rust reads terminal input and writes its ANSI output through this PTY.
+3. `TerminalHost` transfers PTY output to an embedded xterm.js renderer in a WebView. The renderer measures its character grid and reports terminal size changes back to the PTY.
+4. The Rust TUI dynamically loads `libCrawlCipher.Core.so`, the C# game engine compiled as an Android ARM64 NativeAOT shared library. The Rust/C# boundary uses the engine's exported C ABI functions.
+5. On-screen controls and hardware keys send game input through the PTY. The wrapper provides the terminal and input surface; game behavior remains in CrawlCipher.
 
-The Android build invokes Cargo for the neighboring `../CrawlCipher/CrawlCipher.Tui` project and packages its Android ARM64 shared library. The app loads that library and runs the Rust TUI in-process, using a PTY for terminal input/output. This avoids Android's restriction on executing a copied binary from the app data directory.
+This is an experimental NativeAOT Android prototype. Successful compilation and APK packaging do not by themselves establish that the C# engine will run correctly on every device; runtime behavior must be tested on a device.
 
-The current prototype targets `arm64-v8a` and displays the Rust TUI/menu only. The proprietary C# game engine is not built or packaged for Android yet, so starting a game is not supported.
+## Build and run
 
-## Runtime Debugging
-- In-app **Logs** button shows runtime lifecycle and output debug buffer.
-- Debug log includes launch events, output fragments, and exit code.
-- This keeps runtime diagnosis in wrapper scope without adding game-specific code.
+### Requirements
 
-## Build and Run
+- JDK 17
+- Android SDK with Android SDK Platform 35, NDK `28.2.13676358`, and CMake installed
+- Two CrawlCipher ARM64 shared libraries built for Android
+- `adb` for installing on a connected device
+
+This wrapper repository does not build or fetch the CrawlCipher game libraries. Build them in CrawlCipher using its Android build instructions. The two output files are:
+
+- `libCrawlCipher.Core.so` — C# game engine
+- `libcrawlcipher_runtime.so` — Rust TUI runtime
+
+### 1. Copy the native libraries into the wrapper
+
+From the root of this repository, set `CRAWLCIPHER_OUTPUT` to the `output/android` directory created by CrawlCipher's Android build:
+
 ```bash
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
+CRAWLCIPHER_OUTPUT="/path/to/CrawlCipher/output/android"
+mkdir -p app/src/main/jniLibs/arm64-v8a
+cp "$CRAWLCIPHER_OUTPUT/libCrawlCipher.Core.so" app/src/main/jniLibs/arm64-v8a/
+cp "$CRAWLCIPHER_OUTPUT/libcrawlcipher_runtime.so" app/src/main/jniLibs/arm64-v8a/
 ```
 
-The Android SDK must include NDK `28.2.13676358`; Rust and Cargo must also be available on `PATH`.
+Replace `/path/to/CrawlCipher` with the location of your CrawlCipher checkout. Keep the filenames unchanged; the Rust loader and Android packaging expect these names. These local native libraries are ignored by Git and are not committed.
 
-## Play Store Deployment
-Fastlane files are included:
+### 2. Build and verify the wrapper APK
+
+From this repository's root:
 
 ```bash
-bundle install
-bundle exec fastlane android build_release_bundle
-bundle exec fastlane android deploy_internal
+./build-android.sh
 ```
 
-Required secret:
-- `GOOGLE_PLAY_JSON_KEY`: Google Play service account JSON key (workflow or local environment)
+The script stops with a specific missing-file message if either library was not copied. Otherwise it builds the Android app and verifies the APK contains the Rust runtime, C# engine, and PTY library, including the expected ARM64 architecture and native exports.
 
-GitHub Actions workflow: `.github/workflows/android-release.yml`
+The debug APK is written to:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+### 3. Install and launch on a device
+
+Connect an ARM64 Android device with USB debugging enabled, then run:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell monkey -p com.crawlcipher.wrapper 1
+```
+
+`-r` updates an existing installation. The build script does not install or launch the app.
+
+## Testing
+
+Run the Android unit tests and native packaging verification with:
+
+```bash
+./gradlew --no-configuration-cache :app:testDebugUnitTest
+```
+
+The `--no-configuration-cache` option is needed because the project's native verification tasks are not configuration-cache compatible.
+
+## Current prototype scope
+
+- Targets `arm64-v8a`.
+- Embeds an xterm.js terminal renderer in a WebView; a separate terminal app is not needed.
+- Creates the PTY and runs the Rust TUI inside the app process.
+- Packages the C# engine as a native shared library for Rust FFI.
+- Provides touch controls for game actions and forwards supported hardware key input.
+- Requires manual device testing; APK verification checks packaging and native interfaces, not the complete gameplay experience.

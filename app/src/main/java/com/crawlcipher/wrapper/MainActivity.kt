@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.webkit.WebView
 import android.widget.Button
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -45,9 +44,18 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlDown).setOnClickListener { sendControl("\u001B[B") }
         findViewById<Button>(R.id.controlRight).setOnClickListener { sendControl("\u001B[C") }
         findViewById<Button>(R.id.controlLeft).setOnClickListener { sendControl("\u001B[D") }
-        findViewById<Button>(R.id.controlEnter).setOnClickListener { sendControl("\n") }
+        findViewById<Button>(R.id.controlSpace).setOnClickListener { sendControl(" ") }
+        findViewById<Button>(R.id.controlF).setOnClickListener { sendControl("f") }
+        findViewById<Button>(R.id.controlA).setOnClickListener { sendControl("a") }
+        findViewById<Button>(R.id.controlZ).setOnClickListener { sendControl("z") }
+        findViewById<Button>(R.id.controlP).setOnClickListener { sendControl("p") }
+        findViewById<Button>(R.id.controlI).setOnClickListener { sendControl("i") }
+        findViewById<Button>(R.id.controlX).setOnClickListener { sendControl("x") }
+        findViewById<Button>(R.id.controlC).setOnClickListener { sendControl("c") }
+        findViewById<Button>(R.id.controlU).setOnClickListener { sendControl("u") }
+        findViewById<Button>(R.id.controlR).setOnClickListener { sendControl("r") }
+        findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\n") }
         findViewById<Button>(R.id.controlEsc).setOnClickListener { sendControl("\u001B") }
-        findViewById<Button>(R.id.controlLogs).setOnClickListener { showDebugLogs() }
 
     }
 
@@ -101,14 +109,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-    }
-
-    private fun showDebugLogs() {
-        AlertDialog.Builder(this)
-            .setTitle("Runtime Debug Logs")
-            .setMessage(terminalHost.dumpDebugLog().ifBlank { "No logs yet." })
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
     }
 
     private fun sendControl(payload: String) {
