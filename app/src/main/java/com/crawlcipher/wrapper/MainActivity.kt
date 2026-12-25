@@ -2,16 +2,17 @@ package com.crawlcipher.wrapper
 
 import android.os.Bundle
 import android.view.KeyEvent
-import android.webkit.WebView
+import android.view.View
 import android.widget.Button
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var terminalWebView: WebView
-    private lateinit var terminalRenderer: TerminalWebRenderer
+    private lateinit var terminalView: TerminalView
+    private lateinit var terminalStatus: TextView
     private lateinit var terminalHost: TerminalHost
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,25 +21,25 @@ class MainActivity : AppCompatActivity() {
         hideSystemBars()
         setContentView(R.layout.activity_main)
 
-        terminalWebView = findViewById(R.id.terminalWebView)
+        terminalView = findViewById(R.id.terminalView)
+        terminalStatus = findViewById(R.id.terminalStatus)
         terminalHost = TerminalHost(object : TerminalHost.Listener {
-            override fun onOutput(text: String) {
-                runOnUiThread {
-                    terminalRenderer.appendOutput(text)
-                }
+            override fun onOutput(bytes: ByteArray) {
+                terminalView.appendOutput(bytes)
             }
 
             override fun onStatus(text: String) {
                 runOnUiThread {
-                    terminalRenderer.setStatus(text)
+                    terminalStatus.text = text
+                    terminalStatus.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
                 }
             }
         })
-
-        terminalRenderer = TerminalWebRenderer(terminalWebView) { rows, cols ->
-            terminalHost.resize(rows, cols)
+        terminalView.onGridSizeChanged = { rows, cols ->
+            if (::terminalHost.isInitialized) {
+                terminalHost.resize(rows, cols)
+            }
         }
-        terminalRenderer.initialize()
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
         findViewById<Button>(R.id.controlDown).setOnClickListener { sendControl("\u001B[B") }
@@ -61,12 +62,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        terminalHost.start()
+        terminalHost.start(terminalView.rows, terminalView.columns)
     }
 
     override fun onDestroy() {
         terminalHost.stop()
-        terminalWebView.destroy()
+        terminalView.destroy()
         super.onDestroy()
     }
 

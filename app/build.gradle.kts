@@ -93,6 +93,7 @@ val verifyDebugNativeRuntime by tasks.registering {
         val apkFile = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
         val rustLibraryPath = "lib/arm64-v8a/libcrawlcipher_runtime.so"
         val ptyLibraryPath = "lib/arm64-v8a/libcrawlcipher_pty.so"
+        val termLibraryPath = "lib/arm64-v8a/libcrawlcipher_term.so"
         val csharpLibraryPath = "lib/arm64-v8a/libCrawlCipher.Core.so"
 
         ZipFile(apkFile).use { apk ->
@@ -101,6 +102,18 @@ val verifyDebugNativeRuntime by tasks.registering {
             }
             val ptyEntry = checkNotNull(apk.getEntry(ptyLibraryPath)) {
                 "APK is missing $ptyLibraryPath"
+            }
+            val termEntry = checkNotNull(apk.getEntry(termLibraryPath)) {
+                "APK is missing $termLibraryPath"
+            }
+            val termElfHeader = apk.getInputStream(termEntry).use { it.readNBytes(20) }
+            check(
+                termElfHeader.size == 20 &&
+                    termElfHeader.sliceArray(0..3).contentEquals(byteArrayOf(0x7f, 0x45, 0x4c, 0x46)) &&
+                    (termElfHeader[18].toInt() and 0xff) == 183 &&
+                    (termElfHeader[19].toInt() and 0xff) == 0
+            ) {
+                "Terminal library is not an AArch64 ELF shared library"
             }
             val csharpEntry = checkNotNull(apk.getEntry(csharpLibraryPath)) {
                 "APK is missing $csharpLibraryPath"

@@ -7,7 +7,7 @@ class TerminalHost(
     private val listener: Listener
 ) {
     interface Listener {
-        fun onOutput(text: String)
+        fun onOutput(bytes: ByteArray)
         fun onStatus(text: String)
     }
 
@@ -15,7 +15,7 @@ class TerminalHost(
     private val lock = Any()
     private var session: PtySession? = null
 
-    fun start() {
+    fun start(rows: Int = 24, cols: Int = 80) {
         synchronized(lock) {
             if (session != null) {
                 return
@@ -24,8 +24,8 @@ class TerminalHost(
 
         val launchedSession = try {
             PtySession.start(
-                rows = 24,
-                cols = 80
+                rows = rows,
+                cols = cols
             )
         } catch (error: Exception) {
             val message = "Failed to start in-process Rust runtime: ${error.message}"
@@ -95,12 +95,13 @@ class TerminalHost(
                 return
             }
             if (readCount > 0) {
-                val outputChunk = String(buffer, 0, readCount, StandardCharsets.UTF_8)
+                val outputChunk = buffer.copyOfRange(0, readCount)
                 listener.onOutput(outputChunk)
-                val normalized = if (outputChunk.length > 300) {
-                    outputChunk.take(300) + "...(truncated)"
+                val text = String(outputChunk, StandardCharsets.UTF_8)
+                val normalized = if (text.length > 300) {
+                    text.take(300) + "...(truncated)"
                 } else {
-                    outputChunk
+                    text
                 }
                 debugLog.add("stdout", normalized)
             }

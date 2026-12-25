@@ -3,10 +3,20 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <WebView
-        android:id="@+id/terminalWebView"
+    <com.crawlcipher.wrapper.TerminalView
+        android:id="@+id/terminalView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <TextView
+        android:id="@+id/terminalStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#CC000000"
+        android:padding="4dp"
+        android:textColor="#8CC6FF"
+        android:textSize="12sp"
+        android:visibility="gone" />
 
     <GridLayout
         android:id="@+id/controlPanel"
