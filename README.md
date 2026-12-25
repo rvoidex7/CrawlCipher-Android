@@ -8,7 +8,7 @@ The Android app does not launch a copied executable or require Termux:
 
 1. `libcrawlcipher_runtime.so` is the Rust TUI compiled as an Android ARM64 shared library. The JNI PTY bridge starts its exported runtime entry point on a native thread inside the app process.
 2. `libcrawlcipher_pty.so` creates a pseudo-terminal (PTY). Rust reads terminal input and writes its ANSI output through this PTY.
-3. `TerminalHost` feeds raw PTY output bytes into `libcrawlcipher_term.so` (`alacritty_terminal`'s `Processor` + `Term`), and `TerminalView` draws the resulting cell grid on an Android `Canvas`. The view measures its character grid and reports terminal size changes back to the PTY.
+3. `TerminalHost` feeds raw PTY output bytes into the vendored Termux `terminal-emulator` (`com.termux.terminal.TerminalSession` adapted to the in-process `PtySession`), and `com.termux.view.TerminalView` renders the emulator grid and handles touch/mouse, selection, IME and hardware keys. Grid size changes are reported back to the PTY.
 4. The Rust TUI dynamically loads `libCrawlCipher.Core.so`, the C# game engine compiled as an Android ARM64 NativeAOT shared library. The Rust/C# boundary uses the engine's exported C ABI functions.
 5. On-screen controls and hardware keys send game input through the PTY. The wrapper provides the terminal and input surface; game behavior remains in CrawlCipher.
 
@@ -81,7 +81,7 @@ The `--no-configuration-cache` option is needed because the project's native ver
 ## Current prototype scope
 
 - Targets `arm64-v8a`.
-- Uses `alacritty_terminal` (`Processor` + `Term`) in a native ARM64 library with a Canvas-based terminal view; a separate terminal app or WebView is not needed. Prebuilt `app/src/main/jniLibs/arm64-v8a/libcrawlcipher_term.so` comes from `terminal-rust/` (`cargo ndk -t arm64-v8a -P 26 build --release`).
+- Uses vendored Termux `terminal-view` + `terminal-emulator` (Apache-2.0, `vendor/termux/`, pinned to `v0.118.0`) wired to the in-process PTY; no WebView, no `libtermux.so`, and no child shell process.
 - Creates the PTY and runs the Rust TUI inside the app process.
 - Packages the C# engine as a native shared library for Rust FFI.
 - Provides touch controls for game actions and forwards supported hardware key input.

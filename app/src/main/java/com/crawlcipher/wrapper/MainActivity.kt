@@ -2,7 +2,6 @@ package com.crawlcipher.wrapper
 
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
-import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -11,11 +10,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.termux.terminal.TerminalSession
+import com.termux.view.TerminalView
 
 class MainActivity : AppCompatActivity() {
     private lateinit var terminalView: TerminalView
     private lateinit var terminalStatus: TextView
     private lateinit var terminalHost: TerminalHost
+    private lateinit var terminalClients: TerminalClients
+    private lateinit var terminalSession: TerminalSession
     private lateinit var settingsPanel: LinearLayout
     private lateinit var scaleLabel: TextView
     private lateinit var debugLogView: TextView
@@ -28,9 +31,28 @@ class MainActivity : AppCompatActivity() {
 
         terminalView = findViewById(R.id.terminalView)
         terminalStatus = findViewById(R.id.terminalStatus)
+        terminalClients = TerminalClients(terminalView) { updateScaleLabel() }
+        terminalSession = TerminalSession(
+            object : TerminalSession.Host {
+                override fun write(data: ByteArray, offset: Int, count: Int) {
+                    terminalHost.send(data.copyOfRange(offset, offset + count))
+                }
+
+                override fun resize(columns: Int, rows: Int) {
+                    terminalHost.resize(rows, columns)
+                }
+            },
+            5000,
+            terminalClients
+        )
+        terminalView.setTerminalViewClient(terminalClients)
+        terminalView.attachSession(terminalSession)
+        terminalClients.setFontSizeSp(12f)
+        terminalView.requestFocus()
+
         terminalHost = TerminalHost(object : TerminalHost.Listener {
             override fun onOutput(bytes: ByteArray) {
-                terminalView.appendOutput(bytes)
+                terminalSession.onOutput(bytes, bytes.size)
             }
 
             override fun onStatus(text: String) {
@@ -40,11 +62,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
-        terminalView.onGridSizeChanged = { rows, cols ->
-            if (::terminalHost.isInitialized) {
-                terminalHost.resize(rows, cols)
-            }
-        }
 
         settingsPanel = findViewById(R.id.settingsPanel)
         scaleLabel = findViewById(R.id.scaleLabel)
@@ -55,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.menuButton).setOnClickListener {
             settingsPanel.visibility =
                 if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            terminalView.requestFocus()
         }
         findViewById<Button>(R.id.scaleDown).setOnClickListener { changeScale(-2f) }
         findViewById<Button>(R.id.scaleUp).setOnClickListener { changeScale(2f) }
@@ -62,6 +80,7 @@ class MainActivity : AppCompatActivity() {
             debugLogView.text = terminalHost.dumpDebugLog()
             debugLogView.visibility =
                 if (debugLogView.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            terminalView.requestFocus()
         }
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
@@ -78,19 +97,23 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlC).setOnClickListener { sendControl("c") }
         findViewById<Button>(R.id.controlU).setOnClickListener { sendControl("u") }
         findViewById<Button>(R.id.controlR).setOnClickListener { sendControl("r") }
-        findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\n") }
+        findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\r") }
         findViewById<Button>(R.id.controlEsc).setOnClickListener { sendControl("\u001B") }
-
     }
 
     override fun onStart() {
         super.onStart()
-        terminalHost.start(terminalView.rows, terminalView.columns)
+        terminalView.post { startRuntime() }
+    }
+
+    private fun startRuntime() {
+        terminalView.updateSize()
+        val emulator = terminalSession.emulator ?: return
+        terminalHost.start(emulator.mRows, emulator.mColumns)
     }
 
     override fun onDestroy() {
         terminalHost.stop()
-        terminalView.destroy()
         super.onDestroy()
     }
 
@@ -98,54 +121,24 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemBars()
-        }
-    }
-
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        return when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_UP -> {
-                sendControl("\u001B[A")
-                true
-            }
-            KeyEvent.KEYCODE_DPAD_DOWN -> {
-                sendControl("\u001B[B")
-                true
-            }
-            KeyEvent.KEYCODE_DPAD_LEFT -> {
-                sendControl("\u001B[D")
-                true
-            }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                sendControl("\u001B[C")
-                true
-            }
-            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                sendControl("\n")
-                true
-            }
-            else -> {
-                val unicode = event?.unicodeChar ?: 0
-                if (unicode > 0 && event != null && !event.isCtrlPressed && !event.isAltPressed) {
-                    terminalHost.send(String(charArrayOf(unicode.toChar())))
-                    true
-                } else {
-                    super.onKeyDown(keyCode, event)
-                }
-            }
+            terminalView.requestFocus()
         }
     }
 
     private fun changeScale(delta: Float) {
-        terminalView.setTextSizeSp((terminalView.textSizeSp + delta).coerceIn(10f, 32f))
-        updateScaleLabel()
+        terminalClients.setFontSizeSp(terminalClients.fontSizeSp + delta)
+        terminalView.requestFocus()
     }
 
     private fun updateScaleLabel() {
-        scaleLabel.text = "Terminal ölçeği: ${terminalView.textSizeSp.toInt()}sp"
+        if (::scaleLabel.isInitialized) {
+            scaleLabel.text = "Terminal ölçeği: ${terminalClients.fontSizeSp.toInt()}sp"
+        }
     }
 
     private fun sendControl(payload: String) {
         terminalHost.send(payload)
+        terminalView.requestFocus()
     }
 
     private fun hideSystemBars() {

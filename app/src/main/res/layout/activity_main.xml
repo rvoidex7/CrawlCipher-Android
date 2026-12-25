@@ -3,10 +3,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.crawlcipher.wrapper.TerminalView
+    <com.termux.view.TerminalView
         android:id="@+id/terminalView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:focusable="true"
+        android:focusableInTouchMode="true" />
 
     <TextView
         android:id="@+id/terminalStatus"
@@ -19,6 +21,7 @@
         android:visibility="gone" />
 
     <Button
+            android:focusable="false"
         android:id="@+id/menuButton"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -61,6 +64,7 @@
             android:orientation="horizontal">
 
             <Button
+            android:focusable="false"
                 android:id="@+id/scaleDown"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
@@ -69,6 +73,7 @@
                 android:text="-" />
 
             <Button
+            android:focusable="false"
                 android:id="@+id/scaleUp"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
@@ -78,6 +83,7 @@
         </LinearLayout>
 
         <Button
+            android:focusable="false"
             android:id="@+id/showLog"
             android:layout_width="match_parent"
             android:layout_height="40dp"
@@ -109,6 +115,7 @@
         android:rowCount="4">
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlSpace"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -120,6 +127,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlF"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -131,6 +139,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlA"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -142,6 +151,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlZ"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -153,6 +163,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlP"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -164,6 +175,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlI"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -175,6 +187,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlX"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -186,6 +199,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlC"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -197,6 +211,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlU"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -208,6 +223,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlR"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -219,6 +235,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlSelect"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -230,6 +247,7 @@
             android:textSize="11sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlEsc"
             android:layout_width="56dp"
             android:layout_height="40dp"
@@ -252,6 +270,7 @@
         android:rowCount="3">
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlUp"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -268,6 +287,7 @@
             android:textSize="22sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlLeft"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -284,6 +304,7 @@
             android:textSize="22sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlDown"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -300,6 +321,7 @@
             android:textSize="22sp" />
 
         <Button
+            android:focusable="false"
             android:id="@+id/controlRight"
             android:layout_width="48dp"
             android:layout_height="48dp"
