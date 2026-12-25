@@ -8,6 +8,8 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 class TerminalView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     var onGridSizeChanged: ((rows: Int, cols: Int) -> Unit)? = null
@@ -15,24 +17,34 @@ class TerminalView(context: Context, attrs: AttributeSet?) : View(context, attrs
         private set
     var rows: Int = 24
         private set
+    var textSizeSp: Float = 13f
+        private set
 
     private var handle: Long = TerminalNative.nativeCreate(columns, rows)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val backgroundPaint = Paint()
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.MONOSPACE
-        textSize = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_SP,
-            13f,
-            resources.displayMetrics
-        )
     }
-    private var cellWidth = 1f
-    private var cellHeight = 1f
+    private var cellWidth = 1
+    private var cellHeight = 1
     private val glyph = CharArray(2)
 
     init {
-        val metrics = paint.fontMetrics
-        cellWidth = paint.measureText("M").coerceAtLeast(1f)
-        cellHeight = (metrics.descent - metrics.ascent).coerceAtLeast(1f)
+        setTextSizeSp(textSizeSp)
+    }
+
+    fun setTextSizeSp(sp: Float) {
+        textSizeSp = sp
+        textPaint.textSize = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            sp,
+            resources.displayMetrics
+        )
+        val metrics = textPaint.fontMetrics
+        cellWidth = textPaint.measureText("M").roundToInt().coerceAtLeast(1)
+        cellHeight = ceil(metrics.descent - metrics.ascent).toInt().coerceAtLeast(1)
+        updateGridSize()
+        invalidate()
     }
 
     fun appendOutput(bytes: ByteArray) {
@@ -53,9 +65,13 @@ class TerminalView(context: Context, attrs: AttributeSet?) : View(context, attrs
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        if (w <= 0 || h <= 0) return
-        val newColumns = (w / cellWidth).toInt().coerceAtLeast(1)
-        val newRows = (h / cellHeight).toInt().coerceAtLeast(1)
+        updateGridSize()
+    }
+
+    private fun updateGridSize() {
+        if (width <= 0 || height <= 0) return
+        val newColumns = (width / cellWidth).coerceAtLeast(1)
+        val newRows = (height / cellHeight).coerceAtLeast(1)
         if (newColumns != columns || newRows != rows) {
             columns = newColumns
             rows = newRows
@@ -73,7 +89,7 @@ class TerminalView(context: Context, attrs: AttributeSet?) : View(context, attrs
         canvas.drawColor(Color.BLACK)
         if (cells == null || columns <= 0) return
 
-        val metrics = paint.fontMetrics
+        val metrics = textPaint.fontMetrics
         val count = (cells.size / 3).coerceAtMost(columns * rows)
         for (index in 0 until count) {
             val offset = index * 3
@@ -81,13 +97,19 @@ class TerminalView(context: Context, attrs: AttributeSet?) : View(context, attrs
             val x = (index % columns) * cellWidth
             val y = (index / columns) * cellHeight
 
-            paint.color = cells[offset + 2]
-            canvas.drawRect(x, y, x + cellWidth, y + cellHeight, paint)
+            backgroundPaint.color = cells[offset + 2]
+            canvas.drawRect(
+                x.toFloat(),
+                y.toFloat(),
+                (x + cellWidth).toFloat(),
+                (y + cellHeight).toFloat(),
+                backgroundPaint
+            )
 
             if (codePoint != 0 && codePoint != ' '.code) {
                 val length = Character.toChars(codePoint, glyph, 0)
-                paint.color = cells[offset + 1]
-                canvas.drawText(glyph, 0, length, x, y - metrics.ascent, paint)
+                textPaint.color = cells[offset + 1]
+                canvas.drawText(glyph, 0, length, x.toFloat(), y - metrics.ascent, textPaint)
             }
         }
     }

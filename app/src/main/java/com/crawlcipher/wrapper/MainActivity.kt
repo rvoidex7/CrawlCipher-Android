@@ -1,9 +1,11 @@
 package com.crawlcipher.wrapper
 
 import android.os.Bundle
+import android.text.method.ScrollingMovementMethod
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -14,6 +16,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var terminalView: TerminalView
     private lateinit var terminalStatus: TextView
     private lateinit var terminalHost: TerminalHost
+    private lateinit var settingsPanel: LinearLayout
+    private lateinit var scaleLabel: TextView
+    private lateinit var debugLogView: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +44,24 @@ class MainActivity : AppCompatActivity() {
             if (::terminalHost.isInitialized) {
                 terminalHost.resize(rows, cols)
             }
+        }
+
+        settingsPanel = findViewById(R.id.settingsPanel)
+        scaleLabel = findViewById(R.id.scaleLabel)
+        debugLogView = findViewById(R.id.debugLogView)
+        debugLogView.movementMethod = ScrollingMovementMethod()
+        updateScaleLabel()
+
+        findViewById<Button>(R.id.menuButton).setOnClickListener {
+            settingsPanel.visibility =
+                if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        findViewById<Button>(R.id.scaleDown).setOnClickListener { changeScale(-2f) }
+        findViewById<Button>(R.id.scaleUp).setOnClickListener { changeScale(2f) }
+        findViewById<Button>(R.id.showLog).setOnClickListener {
+            debugLogView.text = terminalHost.dumpDebugLog()
+            debugLogView.visibility =
+                if (debugLogView.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
@@ -110,6 +133,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun changeScale(delta: Float) {
+        terminalView.setTextSizeSp((terminalView.textSizeSp + delta).coerceIn(10f, 32f))
+        updateScaleLabel()
+    }
+
+    private fun updateScaleLabel() {
+        scaleLabel.text = "Terminal ölçeği: ${terminalView.textSizeSp.toInt()}sp"
     }
 
     private fun sendControl(payload: String) {
