@@ -1,5 +1,8 @@
 package com.crawlcipher.wrapper
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -7,6 +10,7 @@ import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
+import java.nio.charset.StandardCharsets
 import kotlin.math.roundToInt
 
 class TerminalClients(
@@ -52,8 +56,16 @@ class TerminalClients(
     override fun onTextChanged(changedSession: TerminalSession) = terminalView.invalidate()
     override fun onTitleChanged(changedSession: TerminalSession) = Unit
     override fun onSessionFinished(finishedSession: TerminalSession) = Unit
-    override fun onCopyTextToClipboard(session: TerminalSession, text: String) = Unit
-    override fun onPasteTextFromClipboard(session: TerminalSession) = Unit
+    override fun onCopyTextToClipboard(session: TerminalSession, text: String) {
+        val clipboard = terminalView.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText("", text))
+    }
+
+    override fun onPasteTextFromClipboard(session: TerminalSession) {
+        val clipboard = terminalView.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(terminalView.context)?.toString() ?: return
+        if (text.isNotEmpty()) session.write(text.toByteArray(StandardCharsets.UTF_8), 0, text.toByteArray(StandardCharsets.UTF_8).size)
+    }
     override fun onBell(session: TerminalSession) = Unit
     override fun onColorsChanged(session: TerminalSession) = Unit
     override fun onTerminalCursorStateChange(state: Boolean) = Unit

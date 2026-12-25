@@ -1,8 +1,10 @@
 package com.crawlcipher.wrapper
 
+import android.content.Context
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -28,6 +30,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
         setContentView(R.layout.activity_main)
+        hideSoftKeyboard()
 
         terminalView = findViewById(R.id.terminalView)
         terminalStatus = findViewById(R.id.terminalStatus)
@@ -72,7 +75,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.menuButton).setOnClickListener {
             settingsPanel.visibility =
                 if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            terminalView.requestFocus()
+            refocusTerminal()
         }
         findViewById<Button>(R.id.scaleDown).setOnClickListener { changeScale(-2f) }
         findViewById<Button>(R.id.scaleUp).setOnClickListener { changeScale(2f) }
@@ -80,7 +83,7 @@ class MainActivity : AppCompatActivity() {
             debugLogView.text = terminalHost.dumpDebugLog()
             debugLogView.visibility =
                 if (debugLogView.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            terminalView.requestFocus()
+            refocusTerminal()
         }
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
@@ -121,13 +124,13 @@ class MainActivity : AppCompatActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             hideSystemBars()
-            terminalView.requestFocus()
+            refocusTerminal()
         }
     }
 
     private fun changeScale(delta: Float) {
         terminalClients.setFontSizeSp(terminalClients.fontSizeSp + delta)
-        terminalView.requestFocus()
+        refocusTerminal()
     }
 
     private fun updateScaleLabel() {
@@ -138,7 +141,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun sendControl(payload: String) {
         terminalHost.send(payload)
+        refocusTerminal()
+    }
+
+    private fun refocusTerminal() {
         terminalView.requestFocus()
+        hideSoftKeyboard()
+    }
+
+    private fun hideSoftKeyboard() {
+        if (!::terminalView.isInitialized) return
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return
+        imm.hideSoftInputFromWindow(terminalView.windowToken, 0)
     }
 
     private fun hideSystemBars() {
