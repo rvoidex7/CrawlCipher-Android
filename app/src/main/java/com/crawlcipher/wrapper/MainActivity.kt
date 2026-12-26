@@ -4,11 +4,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
-import android.text.method.ScrollingMovementMethod
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
-import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -24,15 +23,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var terminalHost: TerminalHost
     private lateinit var terminalClients: TerminalClients
     private lateinit var terminalSession: TerminalSession
-    private lateinit var debugLogPanel: LinearLayout
+    private lateinit var debugLogPanel: View
+    private lateinit var debugLogScroll: ScrollView
     private lateinit var debugLogView: TextView
 
     private val refreshLog = object : Runnable {
         override fun run() {
-            if (!::debugLogView.isInitialized || debugLogPanel.visibility != View.VISIBLE) return
-            debugLogView.text = terminalHost.dumpDebugLog()
-            debugLogView.post { debugLogView.scrollTo(0, debugLogView.bottom) }
-            debugLogView.postDelayed(this, 250L)
+            if (!::debugLogScroll.isInitialized || debugLogPanel.visibility != View.VISIBLE) return
+            val text = terminalHost.dumpDebugLog()
+            if (debugLogView.text.toString() != text) {
+                val atBottom = !debugLogScroll.canScrollVertically(1)
+                debugLogView.text = text
+                if (atBottom) {
+                    debugLogScroll.post { debugLogScroll.fullScroll(View.FOCUS_DOWN) }
+                }
+            }
+            debugLogScroll.postDelayed(this, 250L)
         }
     }
 
@@ -86,22 +92,18 @@ class MainActivity : AppCompatActivity() {
 
         if (BuildConfig.DEBUG) {
             debugLogPanel = findViewById(R.id.debugLogPanel)
+            debugLogScroll = findViewById(R.id.debugLogScroll)
             debugLogView = findViewById(R.id.debugLogView)
-            debugLogView.movementMethod = ScrollingMovementMethod()
             findViewById<Button>(R.id.showLog).setOnClickListener {
                 val show = debugLogPanel.visibility != View.VISIBLE
                 debugLogPanel.visibility = if (show) View.VISIBLE else View.GONE
-                if (show) {
-                    debugLogView.removeCallbacks(refreshLog)
-                    refreshLog.run()
-                } else {
-                    debugLogView.removeCallbacks(refreshLog)
-                }
+                debugLogScroll.removeCallbacks(refreshLog)
+                if (show) refreshLog.run()
                 refocusTerminal()
             }
             findViewById<Button>(R.id.hideLog).setOnClickListener {
                 debugLogPanel.visibility = View.GONE
-                debugLogView.removeCallbacks(refreshLog)
+                debugLogScroll.removeCallbacks(refreshLog)
                 refocusTerminal()
             }
             findViewById<Button>(R.id.copyLog).setOnClickListener {
@@ -148,8 +150,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (::debugLogView.isInitialized) {
-            debugLogView.removeCallbacks(refreshLog)
+        if (::debugLogScroll.isInitialized) {
+            debugLogScroll.removeCallbacks(refreshLog)
         }
         terminalHost.stop()
         super.onDestroy()
