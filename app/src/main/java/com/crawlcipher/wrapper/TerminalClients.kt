@@ -64,7 +64,8 @@ class TerminalClients(
     override fun onPasteTextFromClipboard(session: TerminalSession) {
         val clipboard = terminalView.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         val text = clipboard.primaryClip?.getItemAt(0)?.coerceToText(terminalView.context)?.toString() ?: return
-        if (text.isNotEmpty()) session.write(text.toByteArray(StandardCharsets.UTF_8), 0, text.toByteArray(StandardCharsets.UTF_8).size)
+        val bytes = text.toByteArray(StandardCharsets.UTF_8)
+        if (bytes.isNotEmpty()) session.write(bytes, 0, bytes.size)
     }
     override fun onBell(session: TerminalSession) = Unit
     override fun onColorsChanged(session: TerminalSession) = Unit
