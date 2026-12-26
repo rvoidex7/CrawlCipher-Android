@@ -49,59 +49,65 @@
         android:padding="12dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/scaleLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-            android:focusable="false"
-                android:id="@+id/scaleDown"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:text="-" />
-
-            <Button
-            android:focusable="false"
-                android:id="@+id/scaleUp"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:minWidth="0dp"
-                android:text="+" />
-        </LinearLayout>
-
         <Button
             android:focusable="false"
             android:id="@+id/showLog"
             android:layout_width="match_parent"
             android:layout_height="40dp"
-            android:layout_marginTop="8dp"
             android:text="Log"
             android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/debugLogPanel"
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="180dp"
+        android:background="#E6222222"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/copyLog"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:minWidth="0dp"
+                android:text="Kopyala"
+                android:textSize="11sp" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/hideLog"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:text="×"
+                android:textSize="16sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/debugLogView"
-            android:layout_width="240dp"
-            android:layout_height="180dp"
-            android:layout_marginTop="8dp"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1"
             android:background="#CC000000"
-            android:maxLines="30"
+            android:focusable="false"
+            android:padding="6dp"
             android:scrollbars="vertical"
             android:textColor="#AACCAA"
-            android:textSize="9sp"
-            android:visibility="gone" />
+            android:textSize="9sp" />
     </LinearLayout>
 
     <GridLayout

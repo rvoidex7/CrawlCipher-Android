@@ -9,14 +9,12 @@ class TerminalHost(
     interface Listener {
         fun onOutput(bytes: ByteArray)
         fun onStatus(text: String)
+        fun onExit(exitCode: Int)
     }
 
-    private val debugLog = RuntimeDebugLog()
+    private val debugLog = if (BuildConfig.DEBUG) RuntimeDebugLog() else null
     private val lock = Any()
     private var session: PtySession? = null
-
-    @Volatile
-    var stdoutLoggingEnabled: Boolean = false
 
     fun start(rows: Int = 24, cols: Int = 80) {
         synchronized(lock) {
@@ -33,7 +31,7 @@ class TerminalHost(
         } catch (error: Exception) {
             val message = "Failed to start in-process Rust runtime: ${error.message}"
             listener.onStatus(message)
-            debugLog.add("error", message)
+            debugLog?.add("error", message)
             return
         }
 
@@ -41,15 +39,15 @@ class TerminalHost(
             session = launchedSession
         }
 
-        debugLog.add("runtime", "Started the Rust TUI through the app's native library")
+        debugLog?.add("runtime", "Started the Rust TUI through the app's native library")
 
         thread(name = "runtime-output-reader", isDaemon = true) {
             readOutput(launchedSession)
         }
         thread(name = "runtime-exit-waiter", isDaemon = true) {
             val exitCode = launchedSession.waitFor()
-            debugLog.add("exit", "Runtime exited with code $exitCode")
-            listener.onStatus("Runtime exited ($exitCode)")
+            debugLog?.add("exit", "Runtime exited with code $exitCode")
+            listener.onExit(exitCode)
             synchronized(lock) {
                 if (session == launchedSession) {
                     session = null
@@ -68,7 +66,7 @@ class TerminalHost(
         val writeResult = activeSession.write(bytes)
         if (writeResult < 0) {
             listener.onStatus("Failed to send input to runtime")
-            debugLog.add("error", "Input write failed")
+            debugLog?.add("error", "Input write failed")
         }
     }
 
@@ -77,7 +75,7 @@ class TerminalHost(
         activeSession.resize(rows, cols)
     }
 
-    fun dumpDebugLog(): String = debugLog.dump()
+    fun dumpDebugLog(): String = debugLog?.dump().orEmpty()
 
     fun stop() {
         val activeSession = synchronized(lock) {
@@ -87,7 +85,7 @@ class TerminalHost(
         } ?: return
 
         activeSession.stop()
-        debugLog.add("runtime", "Runtime stop requested")
+        debugLog?.add("runtime", "Runtime stop requested")
     }
 
     private fun readOutput(activeSession: PtySession) {
@@ -98,17 +96,7 @@ class TerminalHost(
                 return
             }
             if (readCount > 0) {
-                val outputChunk = buffer.copyOfRange(0, readCount)
-                listener.onOutput(outputChunk)
-                if (stdoutLoggingEnabled) {
-                    val text = String(outputChunk, StandardCharsets.UTF_8)
-                    val normalized = if (text.length > 300) {
-                        text.take(300) + "...(truncated)"
-                    } else {
-                        text
-                    }
-                    debugLog.add("stdout", normalized)
-                }
+                listener.onOutput(buffer.copyOfRange(0, readCount))
             }
         }
     }

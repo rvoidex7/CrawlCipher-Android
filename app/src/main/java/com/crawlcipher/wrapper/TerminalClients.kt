@@ -14,8 +14,7 @@ import java.nio.charset.StandardCharsets
 import kotlin.math.roundToInt
 
 class TerminalClients(
-    private val terminalView: TerminalView,
-    private val onFontSizeChanged: (Float) -> Unit
+    private val terminalView: TerminalView
 ) : TerminalViewClient, TerminalSessionClient {
 
     var fontSizeSp: Float = 12f
@@ -29,7 +28,6 @@ class TerminalClients(
             terminalView.resources.displayMetrics
         ).roundToInt()
         terminalView.setTextSize(px)
-        onFontSizeChanged(fontSizeSp)
     }
 
     override fun onScale(scale: Float): Float {

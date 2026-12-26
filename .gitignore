@@ -10,3 +10,4 @@
 /.build-android-local.sh
 /app/src/main/jniLibs/arm64-v8a/libCrawlCipher.Core.so
 /app/src/main/jniLibs/arm64-v8a/libcrawlcipher_runtime.so
+/.kotlin/

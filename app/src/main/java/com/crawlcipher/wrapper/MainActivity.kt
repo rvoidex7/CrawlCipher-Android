@@ -1,5 +1,7 @@
 package com.crawlcipher.wrapper
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
 import android.text.method.ScrollingMovementMethod
@@ -8,6 +10,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -21,9 +24,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var terminalHost: TerminalHost
     private lateinit var terminalClients: TerminalClients
     private lateinit var terminalSession: TerminalSession
-    private lateinit var settingsPanel: LinearLayout
-    private lateinit var scaleLabel: TextView
+    private lateinit var debugLogPanel: LinearLayout
     private lateinit var debugLogView: TextView
+
+    private val refreshLog = object : Runnable {
+        override fun run() {
+            if (!::debugLogView.isInitialized || debugLogPanel.visibility != View.VISIBLE) return
+            debugLogView.text = terminalHost.dumpDebugLog()
+            debugLogView.post { debugLogView.scrollTo(0, debugLogView.bottom) }
+            debugLogView.postDelayed(this, 250L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,7 +45,7 @@ class MainActivity : AppCompatActivity() {
 
         terminalView = findViewById(R.id.terminalView)
         terminalStatus = findViewById(R.id.terminalStatus)
-        terminalClients = TerminalClients(terminalView) { updateScaleLabel() }
+        terminalClients = TerminalClients(terminalView)
         terminalSession = TerminalSession(
             object : TerminalSession.Host {
                 override fun write(data: ByteArray, offset: Int, count: Int) {
@@ -59,32 +70,53 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onStatus(text: String) {
+                runOnUiThread { showStatus(text) }
+            }
+
+            override fun onExit(exitCode: Int) {
                 runOnUiThread {
-                    terminalStatus.text = text
-                    terminalStatus.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
+                    if (exitCode == 0) {
+                        finish()
+                    } else {
+                        showStatus("Runtime exited ($exitCode)")
+                    }
                 }
             }
         })
 
-        settingsPanel = findViewById(R.id.settingsPanel)
-        scaleLabel = findViewById(R.id.scaleLabel)
-        debugLogView = findViewById(R.id.debugLogView)
-        debugLogView.movementMethod = ScrollingMovementMethod()
-        updateScaleLabel()
-
-        findViewById<Button>(R.id.menuButton).setOnClickListener {
-            settingsPanel.visibility =
-                if (settingsPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            refocusTerminal()
-        }
-        findViewById<Button>(R.id.scaleDown).setOnClickListener { changeScale(-2f) }
-        findViewById<Button>(R.id.scaleUp).setOnClickListener { changeScale(2f) }
-        findViewById<Button>(R.id.showLog).setOnClickListener {
-            val show = debugLogView.visibility != View.VISIBLE
-            terminalHost.stdoutLoggingEnabled = show
-            if (show) debugLogView.text = terminalHost.dumpDebugLog()
-            debugLogView.visibility = if (show) View.VISIBLE else View.GONE
-            refocusTerminal()
+        if (BuildConfig.DEBUG) {
+            debugLogPanel = findViewById(R.id.debugLogPanel)
+            debugLogView = findViewById(R.id.debugLogView)
+            debugLogView.movementMethod = ScrollingMovementMethod()
+            findViewById<Button>(R.id.showLog).setOnClickListener {
+                val show = debugLogPanel.visibility != View.VISIBLE
+                debugLogPanel.visibility = if (show) View.VISIBLE else View.GONE
+                if (show) {
+                    debugLogView.removeCallbacks(refreshLog)
+                    refreshLog.run()
+                } else {
+                    debugLogView.removeCallbacks(refreshLog)
+                }
+                refocusTerminal()
+            }
+            findViewById<Button>(R.id.hideLog).setOnClickListener {
+                debugLogPanel.visibility = View.GONE
+                debugLogView.removeCallbacks(refreshLog)
+                refocusTerminal()
+            }
+            findViewById<Button>(R.id.copyLog).setOnClickListener {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText("CrawlCipher log", terminalHost.dumpDebugLog())
+                    )
+                    Toast.makeText(this, "Log kopyalandı", Toast.LENGTH_SHORT).show()
+                }
+                refocusTerminal()
+            }
+        } else {
+            findViewById<Button>(R.id.menuButton).visibility = View.GONE
+            findViewById<LinearLayout>(R.id.settingsPanel).visibility = View.GONE
         }
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
@@ -117,6 +149,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        if (::debugLogView.isInitialized) {
+            debugLogView.removeCallbacks(refreshLog)
+        }
         terminalHost.stop()
         super.onDestroy()
     }
@@ -129,15 +164,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun changeScale(delta: Float) {
-        terminalClients.setFontSizeSp(terminalClients.fontSizeSp + delta)
-        refocusTerminal()
-    }
-
-    private fun updateScaleLabel() {
-        if (::scaleLabel.isInitialized) {
-            scaleLabel.text = "Terminal ölçeği: ${terminalClients.fontSizeSp.toInt()}sp"
-        }
+    private fun showStatus(text: String) {
+        terminalStatus.text = text
+        terminalStatus.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
     }
 
     private fun sendControl(payload: String) {
