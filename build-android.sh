@@ -13,7 +13,7 @@ for library in libCrawlCipher.Core.so libcrawlcipher_runtime.so; do
     fi
 done
 
-"${ROOT_DIR}/gradlew" --no-configuration-cache :app:verifyDebugNativeRuntime
+"${ROOT_DIR}/gradlew" :app:verifyDebugNativeRuntime
 
 echo
 echo "Debug APK: ${ROOT_DIR}/app/build/outputs/apk/debug/app-debug.apk"

@@ -71,19 +71,16 @@ android {
 val verifyCrawlCipherLibraries by tasks.registering {
     group = "verification"
     description = "Checks that the developer-provided CrawlCipher ARM64 libraries are present."
-
-    inputs.files(
-        rustLibrary,
-        nativeLibraryDir.resolve("libCrawlCipher.Core.so")
-    )
+    val rust = rustLibrary
+    val csharp = nativeLibraryDir.resolve("libCrawlCipher.Core.so")
+    inputs.files(rust, csharp)
 
     doLast {
-        check(rustLibrary.isFile) {
-            "Missing ${rustLibrary.absolutePath}. Build CrawlCipher's Android libraries and copy libcrawlcipher_runtime.so into app/src/main/jniLibs/arm64-v8a/."
+        check(rust.isFile) {
+            "Missing ${rust.absolutePath}. Build CrawlCipher's Android libraries and copy libcrawlcipher_runtime.so into app/src/main/jniLibs/arm64-v8a/."
         }
-        val csharpLibrary = nativeLibraryDir.resolve("libCrawlCipher.Core.so")
-        check(csharpLibrary.isFile) {
-            "Missing ${csharpLibrary.absolutePath}. Build CrawlCipher's Android libraries and copy libCrawlCipher.Core.so into app/src/main/jniLibs/arm64-v8a/."
+        check(csharp.isFile) {
+            "Missing ${csharp.absolutePath}. Build CrawlCipher's Android libraries and copy libCrawlCipher.Core.so into app/src/main/jniLibs/arm64-v8a/."
         }
     }
 }
@@ -96,9 +93,13 @@ val verifyDebugNativeRuntime by tasks.registering {
     group = "verification"
     description = "Checks the APK contains the ARM64 PTY and Rust runtime libraries with required exports."
     dependsOn("assembleDebug")
+    val apkFile = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
+    val csharpTmp = layout.buildDirectory.file("tmp/verifyDebugNativeRuntime/libCrawlCipher.Core.so").get().asFile
+    val ptyTmp = layout.buildDirectory.file("tmp/verifyDebugNativeRuntime/libcrawlcipher_pty.so").get().asFile
+    val rustLib = rustLibrary
+    val rootDirPath = rootProject.projectDir.absolutePath
 
     doLast {
-        val apkFile = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
         val rustLibraryPath = "lib/arm64-v8a/libcrawlcipher_runtime.so"
         val ptyLibraryPath = "lib/arm64-v8a/libcrawlcipher_pty.so"
         val csharpLibraryPath = "lib/arm64-v8a/libCrawlCipher.Core.so"
@@ -124,13 +125,12 @@ val verifyDebugNativeRuntime by tasks.registering {
                 "Rust runtime is not an AArch64 ELF shared library"
             }
 
-            val csharpFile = layout.buildDirectory.file("tmp/verifyDebugNativeRuntime/libCrawlCipher.Core.so").get().asFile
-            csharpFile.parentFile.mkdirs()
+            csharpTmp.parentFile.mkdirs()
             apk.getInputStream(csharpEntry).use { input ->
-                csharpFile.outputStream().use(input::copyTo)
+                csharpTmp.outputStream().use(input::copyTo)
             }
             try {
-                val csharpElfHeader = csharpFile.inputStream().use { it.readNBytes(20) }
+                val csharpElfHeader = csharpTmp.inputStream().use { it.readNBytes(20) }
                 check(
                     csharpElfHeader.size == 20 &&
                         csharpElfHeader.sliceArray(0..3).contentEquals(byteArrayOf(0x7f, 0x45, 0x4c, 0x46)) &&
@@ -140,7 +140,7 @@ val verifyDebugNativeRuntime by tasks.registering {
                     "C# runtime is not an AArch64 ELF shared library"
                 }
 
-                val nm = ProcessBuilder("nm", "-D", "--defined-only", csharpFile.absolutePath)
+                val nm = ProcessBuilder("nm", "-D", "--defined-only", csharpTmp.absolutePath)
                     .redirectErrorStream(true)
                     .start()
                 val csharpSymbols = nm.inputStream.bufferedReader().use { it.readText() }
@@ -168,16 +168,15 @@ val verifyDebugNativeRuntime by tasks.registering {
                     }
                 }
             } finally {
-                check(csharpFile.delete()) { "Could not remove temporary C# verification file: $csharpFile" }
+                check(csharpTmp.delete()) { "Could not remove temporary C# verification file: $csharpTmp" }
             }
 
-            val ptyFile = layout.buildDirectory.file("tmp/verifyDebugNativeRuntime/libcrawlcipher_pty.so").get().asFile
-            ptyFile.parentFile.mkdirs()
+            ptyTmp.parentFile.mkdirs()
             apk.getInputStream(ptyEntry).use { input ->
-                ptyFile.outputStream().use(input::copyTo)
+                ptyTmp.outputStream().use(input::copyTo)
             }
             try {
-                val readelf = ProcessBuilder("readelf", "-d", ptyFile.absolutePath)
+                val readelf = ProcessBuilder("readelf", "-d", ptyTmp.absolutePath)
                     .redirectErrorStream(true)
                     .start()
                 val dynamicSection = readelf.inputStream.bufferedReader().use { it.readText() }
@@ -185,15 +184,15 @@ val verifyDebugNativeRuntime by tasks.registering {
                 check(dynamicSection.contains("Shared library: [libcrawlcipher_runtime.so]")) {
                     "PTY library must depend on the packaged Rust library by SONAME: $dynamicSection"
                 }
-                check(!dynamicSection.contains(rootProject.projectDir.absolutePath)) {
+                check(!dynamicSection.contains(rootDirPath)) {
                     "PTY library contains a build-machine path in its dependencies"
                 }
             } finally {
-                check(ptyFile.delete()) { "Could not remove temporary PTY verification file: $ptyFile" }
+                check(ptyTmp.delete()) { "Could not remove temporary PTY verification file: $ptyTmp" }
             }
         }
 
-        val nm = ProcessBuilder("nm", "-D", rustLibrary.absolutePath)
+        val nm = ProcessBuilder("nm", "-D", rustLib.absolutePath)
             .redirectErrorStream(true)
             .start()
         val symbols = nm.inputStream.bufferedReader().use { it.readText() }

@@ -73,10 +73,10 @@ adb shell monkey -p com.crawlcipher.wrapper 1
 Run the Android unit tests and native packaging verification with:
 
 ```bash
-./gradlew --no-configuration-cache :app:testDebugUnitTest
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew :app:testDebugUnitTest
 ```
 
-The `--no-configuration-cache` option is needed because the project's native verification tasks are not configuration-cache compatible.
+The native verification tasks are configuration-cache compatible.
 
 ## Current prototype scope
 
