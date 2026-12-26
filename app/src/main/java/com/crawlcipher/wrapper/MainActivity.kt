@@ -110,13 +110,12 @@ class MainActivity : AppCompatActivity() {
                     clipboard.setPrimaryClip(
                         ClipData.newPlainText("CrawlCipher log", terminalHost.dumpDebugLog())
                     )
-                    Toast.makeText(this, "Log kopyalandı", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show()
                 }
                 refocusTerminal()
             }
         } else {
-            findViewById<Button>(R.id.menuButton).visibility = View.GONE
-            findViewById<LinearLayout>(R.id.settingsPanel).visibility = View.GONE
+            findViewById<Button>(R.id.showLog).visibility = View.GONE
         }
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }

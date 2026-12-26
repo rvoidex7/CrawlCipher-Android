@@ -47,7 +47,7 @@ Both are in git history.
 
 Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input and pinch-zoom font scaling. A clean runtime exit (code 0) finishes the app; non-zero exits stay on screen with an error banner.
 
-Debug builds expose a `⚙ → Log` panel above the on-screen controls: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` entries (no raw PTY output). Release builds hide the debug menu and do not collect the log.
+Debug builds expose a `Log` button in the top corner that toggles a panel above the on-screen controls: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` entries (no raw PTY output). Release builds hide the button and do not collect the log.
 
 Known issue: native crashes at game end also reproduce when running the same game libraries under Termux, so they belong to the game's Android ARM64 build in the main repo rather than to this wrapper.
 
