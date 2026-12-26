@@ -14,7 +14,7 @@ Termux modules are pinned to `v0.118.0` under `vendor/termux/` with their Apache
 
 Requires JDK 17, Android SDK Platform 35, NDK `28.2.13676358`, and CMake.
 
-1. Build the ARM64 game libraries with [CrawlCipher (main game repo) / dev-build-android.sh](https://github.com/rvoidex7/CrawlCipher/blob/main/dev-build-android.sh) and copy the two `.so` files into `app/src/main/jniLibs/arm64-v8a/`:
+1. Build the ARM64 outputs with [CrawlCipher (main game repo) / dev-build-android.sh](https://github.com/rvoidex7/CrawlCipher/blob/main/dev-build-android.sh) and copy its two `.so` files into `app/src/main/jniLibs/arm64-v8a/` (the same output also includes the standalone `crawlcipher` executable for Termux):
 
 ```bash
 cp /path/to/CrawlCipher/output/android/lib{CrawlCipher.Core.so,crawlcipher_runtime.so} app/src/main/jniLibs/arm64-v8a/
