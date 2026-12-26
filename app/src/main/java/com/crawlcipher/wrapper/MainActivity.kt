@@ -80,9 +80,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.scaleDown).setOnClickListener { changeScale(-2f) }
         findViewById<Button>(R.id.scaleUp).setOnClickListener { changeScale(2f) }
         findViewById<Button>(R.id.showLog).setOnClickListener {
-            debugLogView.text = terminalHost.dumpDebugLog()
-            debugLogView.visibility =
-                if (debugLogView.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            val show = debugLogView.visibility != View.VISIBLE
+            terminalHost.stdoutLoggingEnabled = show
+            if (show) debugLogView.text = terminalHost.dumpDebugLog()
+            debugLogView.visibility = if (show) View.VISIBLE else View.GONE
             refocusTerminal()
         }
 

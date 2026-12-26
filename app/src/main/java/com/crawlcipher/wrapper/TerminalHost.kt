@@ -15,6 +15,9 @@ class TerminalHost(
     private val lock = Any()
     private var session: PtySession? = null
 
+    @Volatile
+    var stdoutLoggingEnabled: Boolean = false
+
     fun start(rows: Int = 24, cols: Int = 80) {
         synchronized(lock) {
             if (session != null) {
@@ -97,13 +100,15 @@ class TerminalHost(
             if (readCount > 0) {
                 val outputChunk = buffer.copyOfRange(0, readCount)
                 listener.onOutput(outputChunk)
-                val text = String(outputChunk, StandardCharsets.UTF_8)
-                val normalized = if (text.length > 300) {
-                    text.take(300) + "...(truncated)"
-                } else {
-                    text
+                if (stdoutLoggingEnabled) {
+                    val text = String(outputChunk, StandardCharsets.UTF_8)
+                    val normalized = if (text.length > 300) {
+                        text.take(300) + "...(truncated)"
+                    } else {
+                        text
+                    }
+                    debugLog.add("stdout", normalized)
                 }
-                debugLog.add("stdout", normalized)
             }
         }
     }

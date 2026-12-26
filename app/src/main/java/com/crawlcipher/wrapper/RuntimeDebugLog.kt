@@ -10,8 +10,8 @@ class RuntimeDebugLog(private val maxEntries: Int = 400) {
     private val lines = ArrayDeque<String>()
 
     fun add(tag: String, message: String) {
-        val timestamp = formatter.format(Date())
         synchronized(lock) {
+            val timestamp = formatter.format(Date())
             lines.addLast("[$timestamp][$tag] $message")
             while (lines.size > maxEntries) {
                 lines.removeFirst()
