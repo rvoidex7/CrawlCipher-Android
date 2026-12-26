@@ -1,88 +1,53 @@
 # CrawlCipher-Android
 
-An Android wrapper prototype for the CrawlCipher game. The app hosts the Rust TUI in its own process, renders its terminal output in an embedded emulator, and forwards touch and hardware input to the game.
+Android wrapper for [CrawlCipher](https://github.com/rvoidex7/CrawlCipher): hosts the game's Rust TUI in-process and renders it with vendored [Termux](https://github.com/termux/termux-app) `terminal-view` + `terminal-emulator`.
 
 ## How it works
 
-The Android app does not launch a copied executable or require Termux:
+1. `app/src/main/cpp/pty_bridge.cpp` (`libcrawlcipher_pty.so`) creates a PTY and calls `crawlcipher_run()` from `libcrawlcipher_runtime.so` on a native thread. The Rust TUI loads `libCrawlCipher.Core.so` (C# NativeAOT game engine) over its C ABI.
+2. `TerminalHost` reads PTY output into `com.termux.terminal.TerminalSession` (an in-process adapter over `PtySession`); `com.termux.view.TerminalView` renders the grid and handles touch, pinch-zoom, selection, clipboard, and hardware keys. Size changes go back to the PTY via `TIOCSWINSZ`.
+3. On-screen controls in `activity_main.xml` / `MainActivity.kt` send game input through the same PTY. No WebView, no `libtermux.so`, no child shell process; the soft keyboard stays hidden.
 
-1. `libcrawlcipher_runtime.so` is the Rust TUI compiled as an Android ARM64 shared library. The JNI PTY bridge starts its exported runtime entry point on a native thread inside the app process.
-2. `libcrawlcipher_pty.so` creates a pseudo-terminal (PTY). Rust reads terminal input and writes its ANSI output through this PTY.
-3. `TerminalHost` feeds raw PTY output bytes into the vendored Termux `terminal-emulator` (`com.termux.terminal.TerminalSession` adapted to the in-process `PtySession`), and `com.termux.view.TerminalView` renders the emulator grid and handles touch/mouse, selection, IME and hardware keys. Grid size changes are reported back to the PTY.
-4. The Rust TUI dynamically loads `libCrawlCipher.Core.so`, the C# game engine compiled as an Android ARM64 NativeAOT shared library. The Rust/C# boundary uses the engine's exported C ABI functions.
-5. On-screen controls and hardware keys send game input through the PTY. The wrapper provides the terminal and input surface; game behavior remains in CrawlCipher.
+Termux modules are pinned to `v0.118.0` under `vendor/termux/` with their Apache-2.0 license files. Local patches are limited to `TerminalSession.java` (in-process host) and `TextSelectionCursorController.java` (removed `ACTION_MORE`).
 
-This is an experimental NativeAOT Android prototype. Successful compilation and APK packaging do not by themselves establish that the C# engine will run correctly on every device; runtime behavior must be tested on a device.
+## Build
 
-## Build and run
+Requires JDK 17, Android SDK Platform 35, NDK `28.2.13676358`, and CMake.
 
-### Requirements
-
-- JDK 17
-- Android SDK with Android SDK Platform 35, NDK `28.2.13676358`, and CMake installed
-- Two CrawlCipher ARM64 shared libraries built for Android
-- `adb` for installing on a connected device
-
-This wrapper repository does not build or fetch the CrawlCipher game libraries. Build them in CrawlCipher using its Android build instructions. The two output files are:
-
-- `libCrawlCipher.Core.so` — C# game engine
-- `libcrawlcipher_runtime.so` — Rust TUI runtime
-
-### 1. Copy the native libraries into the wrapper
-
-From the root of this repository, set `CRAWLCIPHER_OUTPUT` to the `output/android` directory created by CrawlCipher's Android build:
+1. Build the ARM64 game libraries with [CrawlCipher (main game repo) / dev-build-android.sh](https://github.com/rvoidex7/CrawlCipher/blob/main/dev-build-android.sh) and copy the two `.so` files into `app/src/main/jniLibs/arm64-v8a/`:
 
 ```bash
-CRAWLCIPHER_OUTPUT="/path/to/CrawlCipher/output/android"
-mkdir -p app/src/main/jniLibs/arm64-v8a
-cp "$CRAWLCIPHER_OUTPUT/libCrawlCipher.Core.so" app/src/main/jniLibs/arm64-v8a/
-cp "$CRAWLCIPHER_OUTPUT/libcrawlcipher_runtime.so" app/src/main/jniLibs/arm64-v8a/
+cp /path/to/CrawlCipher/output/android/lib{CrawlCipher.Core.so,crawlcipher_runtime.so} app/src/main/jniLibs/arm64-v8a/
 ```
 
-Replace `/path/to/CrawlCipher` with the location of your CrawlCipher checkout. Keep the filenames unchanged; the Rust loader and Android packaging expect these names. These local native libraries are ignored by Git and are not committed.
-
-### 2. Build and verify the wrapper APK
-
-From this repository's root:
+2. Build and verify the APK:
 
 ```bash
-./build-android.sh
+./build-wrapper.sh
 ```
 
-The script stops with a specific missing-file message if either library was not copied. Otherwise it builds the Android app and verifies the APK contains the Rust runtime, C# engine, and PTY library, including the expected ARM64 architecture and native exports.
+The script checks both libraries and the built APK's ARM64 native exports, and prints the output path (`app/build/outputs/apk/debug/app-debug.apk`). Installing and launching the APK is up to you or your IDE.
 
-The debug APK is written to:
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-### 3. Install and launch on a device
-
-Connect an ARM64 Android device with USB debugging enabled, then run:
+## Tests
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell monkey -p com.crawlcipher.wrapper 1
+./gradlew :app:testDebugUnitTest
 ```
 
-`-r` updates an existing installation. The build script does not install or launch the app.
+Runs JVM unit tests plus `verifyDebugNativeRuntime` (APK contents, architecture, and native exports).
 
-## Testing
+## Earlier approaches
 
-Run the Android unit tests and native packaging verification with:
+- `xterm.js` in a WebView with a C++ PTY bridge: dropped for WebView overhead.
+- `alacritty_terminal` with a Kotlin Canvas renderer: dropped in favour of the Termux view/emulator pair, which already brings selection, zoom, and key handling.
 
-```bash
-JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew :app:testDebugUnitTest
-```
+Both are in git history.
 
-The native verification tasks are configuration-cache compatible.
+## Current state
 
-## Current prototype scope
+Targets `arm64-v8a` only. Provides touch controls alongside hardware keyboard input, font scaling and a debug log under `⚙` (PTY stdout logging runs only while the log panel is open), and ongoing performance work for low-end devices.
 
-- Targets `arm64-v8a`.
-- Uses vendored Termux `terminal-view` + `terminal-emulator` (Apache-2.0, `vendor/termux/`, pinned to `v0.118.0`) wired to the in-process PTY; no WebView, no `libtermux.so`, and no child shell process.
-- Creates the PTY and runs the Rust TUI inside the app process.
-- Packages the C# engine as a native shared library for Rust FFI.
-- Provides touch controls for game actions and forwards supported hardware key input.
-- Requires manual device testing; APK verification checks packaging and native interfaces, not the complete gameplay experience.
+## Links
+
+- [CrawlCipher (main game repo)](https://github.com/rvoidex7/CrawlCipher)
+- [termux/termux-app](https://github.com/termux/termux-app) (`terminal-view`, `terminal-emulator`, Apache-2.0)
