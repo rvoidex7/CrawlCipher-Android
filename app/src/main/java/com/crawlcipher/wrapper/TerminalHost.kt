@@ -8,11 +8,21 @@ class TerminalHost(
 ) {
     interface Listener {
         fun onOutput(bytes: ByteArray)
+        fun onUiState(state: String)
         fun onStatus(text: String)
         fun onExit(exitCode: Int)
     }
 
     private val debugLog = if (BuildConfig.DEBUG) RuntimeDebugLog() else null
+    private val signalParser = SessionSignalParser { key, value ->
+        when (key) {
+            "P" -> debugLog?.add("state", "Core session phase $value")
+            "U" -> {
+                debugLog?.add("state", "UI state $value")
+                listener.onUiState(value)
+            }
+        }
+    }
     private val lock = Any()
     private var session: PtySession? = null
 
@@ -96,7 +106,7 @@ class TerminalHost(
                 return
             }
             if (readCount > 0) {
-                listener.onOutput(buffer.copyOfRange(0, readCount))
+                signalParser.consume(buffer.copyOfRange(0, readCount), listener::onOutput)
             }
         }
     }

@@ -26,6 +26,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var debugLogPanel: View
     private lateinit var debugLogScroll: ScrollView
     private lateinit var debugLogView: TextView
+    private lateinit var controlPanel: View
+    private lateinit var dpad: View
 
     private val refreshLog = object : Runnable {
         override fun run() {
@@ -68,11 +70,21 @@ class MainActivity : AppCompatActivity() {
         terminalView.setTerminalViewClient(terminalClients)
         terminalView.attachSession(terminalSession)
         terminalClients.setFontSizeSp(12f)
+        controlPanel = findViewById(R.id.controlPanel)
+        dpad = findViewById(R.id.dpad)
         terminalView.requestFocus()
 
         terminalHost = TerminalHost(object : TerminalHost.Listener {
             override fun onOutput(bytes: ByteArray) {
                 terminalSession.onOutput(bytes, bytes.size)
+            }
+
+            override fun onUiState(state: String) {
+                runOnUiThread {
+                    val visible = state != "splash"
+                    controlPanel.visibility = if (visible) View.VISIBLE else View.GONE
+                    dpad.visibility = if (visible) View.VISIBLE else View.GONE
+                }
             }
 
             override fun onStatus(text: String) {
