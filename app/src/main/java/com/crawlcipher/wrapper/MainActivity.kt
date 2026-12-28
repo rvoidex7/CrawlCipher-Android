@@ -1,9 +1,11 @@
 package com.crawlcipher.wrapper
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -26,15 +28,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var debugLogPanel: View
     private lateinit var debugLogScroll: ScrollView
     private lateinit var debugLogView: TextView
-    private lateinit var controlPanel: View
+    private lateinit var rightControls: View
     private lateinit var dpad: View
     private var uiState = ""
     private var corePhase = 0
 
     companion object {
-        private val PLAY_ONLY_BUTTONS = intArrayOf(
-            R.id.controlSpace, R.id.controlF, R.id.controlP, R.id.controlR,
-            R.id.controlX, R.id.controlC, R.id.controlEsc
+        private val PLAY_ONLY_VIEWS = intArrayOf(
+            R.id.controlRow0, R.id.controlRow1,
+            R.id.controlSpace, R.id.controlF, R.id.controlP,
+            R.id.controlR, R.id.controlX, R.id.controlC
         )
     }
 
@@ -79,7 +82,7 @@ class MainActivity : AppCompatActivity() {
         terminalView.setTerminalViewClient(terminalClients)
         terminalView.attachSession(terminalSession)
         terminalClients.setFontSizeSp(12f)
-        controlPanel = findViewById(R.id.controlPanel)
+        rightControls = findViewById(R.id.rightControls)
         dpad = findViewById(R.id.dpad)
         terminalView.requestFocus()
 
@@ -117,16 +120,20 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        val escButton = findViewById<Button>(R.id.controlEsc)
+        escButton.setOnClickListener { sendControl("\u001B") }
+
         if (BuildConfig.DEBUG) {
             debugLogPanel = findViewById(R.id.debugLogPanel)
             debugLogScroll = findViewById(R.id.debugLogScroll)
             debugLogView = findViewById(R.id.debugLogView)
-            findViewById<Button>(R.id.showLog).setOnClickListener {
+            escButton.setOnLongClickListener {
                 val show = debugLogPanel.visibility != View.VISIBLE
                 debugLogPanel.visibility = if (show) View.VISIBLE else View.GONE
                 debugLogScroll.removeCallbacks(refreshLog)
                 if (show) refreshLog.run()
                 refocusTerminal()
+                true
             }
             findViewById<Button>(R.id.hideLog).setOnClickListener {
                 debugLogPanel.visibility = View.GONE
@@ -143,8 +150,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 refocusTerminal()
             }
-        } else {
-            findViewById<Button>(R.id.showLog).visibility = View.GONE
         }
 
         findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
@@ -166,16 +171,72 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlU).setOnClickListener { sendControl("u") }
         findViewById<Button>(R.id.controlR).setOnClickListener { sendControl("r") }
         findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\r") }
-        findViewById<Button>(R.id.controlEsc).setOnClickListener { sendControl("\u001B") }
         findViewById<Button>(R.id.controlM).setOnClickListener { sendControl("m") }
+        setupFocusStrip()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupFocusStrip() {
+        val strip = findViewById<View>(R.id.focusStrip)
+        val stepPx = 18f * resources.displayMetrics.density
+        var lastX = 0f
+        var accumulated = 0f
+        var dragged = false
+        var held = false
+        var holdSide = 0
+        val holdRunnable = Runnable {
+            held = true
+            sendControl(if (holdSide > 0) "A" else "Z")
+        }
+
+        strip.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastX = event.x
+                    accumulated = 0f
+                    dragged = false
+                    held = false
+                    holdSide = if (event.x >= view.width / 2f) 1 else -1
+                    view.postDelayed(holdRunnable, 450L)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.x - lastX
+                    if (kotlin.math.abs(dx) > 4f) {
+                        view.removeCallbacks(holdRunnable)
+                        dragged = true
+                    }
+                    accumulated += dx
+                    while (kotlin.math.abs(accumulated) >= stepPx) {
+                        val sign = if (accumulated > 0) 1 else -1
+                        sendControl(if (sign > 0) "a" else "z")
+                        accumulated -= sign * stepPx
+                    }
+                    lastX = event.x
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    view.removeCallbacks(holdRunnable)
+                    if (!dragged && !held) {
+                        sendControl(if (event.x >= view.width / 2f) "a" else "z")
+                    }
+                    refocusTerminal()
+                    true
+                }
+                else -> {
+                    view.removeCallbacks(holdRunnable)
+                    true
+                }
+            }
+        }
     }
 
     private fun applyControlMode() {
         val visible = uiState != "splash"
-        controlPanel.visibility = if (visible) View.VISIBLE else View.GONE
+        rightControls.visibility = if (visible) View.VISIBLE else View.GONE
         dpad.visibility = if (visible) View.VISIBLE else View.GONE
         val inventory = uiState == "inventory"
-        for (id in PLAY_ONLY_BUTTONS) {
+        for (id in PLAY_ONLY_VIEWS) {
             findViewById<View>(id).visibility = if (inventory) View.GONE else View.VISIBLE
         }
         findViewById<Button>(R.id.controlSelect).text = if (inventory) "EQUIP" else "ENTER"
@@ -183,6 +244,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlU).text = if (inventory) "UNEQUIP" else "U"
         findViewById<View>(R.id.controlM).visibility =
             if (corePhase == 2 || corePhase == 3) View.VISIBLE else View.GONE
+        val esc = findViewById<Button>(R.id.controlEsc)
+        esc.visibility = if (visible && !inventory) View.VISIBLE else View.GONE
+        esc.text = when {
+            corePhase == 2 -> "RESUME"
+            uiState == "menu" -> "ESC"
+            else -> "PAUSE"
+        }
     }
 
     override fun onStart() {

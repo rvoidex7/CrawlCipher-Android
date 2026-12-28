@@ -48,13 +48,15 @@ Both are in git history.
 
 Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input and pinch-zoom font scaling. There is no on-screen keyboard: the soft keyboard stays hidden, and text entry requires a hardware keyboard. A clean runtime exit (code 0) finishes the app; non-zero exits stay on screen with an error banner.
 
-Debug builds expose a `Log` button in the top corner that toggles a panel above the on-screen controls: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds hide the button and do not collect the log; state frames are still parsed in release builds.
+Debug builds open the log panel on long-pressing the top-right `ESC` button: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds do not collect the log; state frames are still parsed in release builds.
 
 Control mode, driven by the `P=` and `U=` state frames:
-- Controls are hidden during splash, including on first launch.
+- Controls are hidden during splash, including on first launch; visible buttons pack toward the bottom and right edges, with no gaps left by hidden rows.
 - The 3×3 direction pad covers all 8 directions: its four corner buttons send two arrow sequences in one input tick so the runtime resolves them as a diagonal.
-- Inventory mode (`U=inventory`): the right-hand panel shows only inventory keys (`I`, `ESC`, `A`, `Z`, `X`, `C`, `U`, `SELECT`); the direction pad stays visible.
-- `M` button appears when paused or at game over (`P=2` / `P=3`) to return to the main menu.
+- Top-right `ESC` changes label with state (`PAUSE`, `RESUME`, `ESC`) and is hidden in inventory.
+- Inventory mode (`U=inventory`): the right-hand panel shows only `A`, `Z`, `I` (`CLOSE`), `U` (`UNEQUIP`), and `ENTER` (`EQUIP`); the direction pad stays visible. Button labels switch with state.
+- `MENU` button appears when paused or at game over (`P=2` / `P=3`) to return to the main menu.
+- A narrow strip right of the button panel controls segment focus: horizontal sliding sends `A`/`Z` step by step, tapping the right/left end sends one step, and holding an end sends `Shift+A`/`Shift+Z` to jump to the head or tail.
 
 Keep the wrapper minimal; wrapper-side rendering changes only if device measurements show terminal drawing is the bottleneck.
 
