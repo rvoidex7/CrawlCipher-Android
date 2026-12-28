@@ -7,6 +7,7 @@ Android wrapper for [CrawlCipher](https://github.com/rvoidex7/CrawlCipher): host
 1. `app/src/main/cpp/pty_bridge.cpp` (`libcrawlcipher_pty.so`) creates a PTY and calls `crawlcipher_run()` from `libcrawlcipher_runtime.so` on a native thread. The Rust TUI loads `libCrawlCipher.Core.so` (C# NativeAOT game engine) over its C ABI.
 2. `TerminalHost` reads PTY output into `com.termux.terminal.TerminalSession` (an in-process adapter over `PtySession`); `com.termux.view.TerminalView` renders the grid and handles touch, pinch-zoom, selection, clipboard, and hardware keys. Size changes go back to the PTY via `TIOCSWINSZ`.
 3. On-screen controls in `activity_main.xml` / `MainActivity.kt` send game input through the same PTY. No WebView, no `libtermux.so`, no child shell process; the soft keyboard stays hidden.
+4. The runtime emits in-band state frames over the PTY: `P=<phase>` from the C# core simulation phase and `U=<state>` (`splash`, `menu`, `playing`, `inventory`) from the Rust UI. `SessionSignalParser` removes them before terminal rendering; UI state drives on-screen control visibility (hidden during splash, including on first launch) and debug logging.
 
 Termux modules are pinned to `v0.118.0` under `vendor/termux/` with their Apache-2.0 license files. Local patches are limited to `TerminalSession.java` (in-process host) and `TextSelectionCursorController.java` (removed `ACTION_MORE`).
 
@@ -45,13 +46,16 @@ Both are in git history.
 
 ## Current state
 
-Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input and pinch-zoom font scaling. A clean runtime exit (code 0) finishes the app; non-zero exits stay on screen with an error banner.
+Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input and pinch-zoom font scaling. There is no on-screen keyboard: the soft keyboard stays hidden, and text entry requires a hardware keyboard. A clean runtime exit (code 0) finishes the app; non-zero exits stay on screen with an error banner.
 
-Debug builds expose a `Log` button in the top corner that toggles a panel above the on-screen controls: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` entries (no raw PTY output). Release builds hide the button and do not collect the log.
+Debug builds expose a `Log` button in the top corner that toggles a panel above the on-screen controls: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds hide the button and do not collect the log; state frames are still parsed in release builds.
 
-Known issue: native crashes at game end also reproduce when running the same game libraries under Termux, so they belong to the game's Android ARM64 build in the main repo rather than to this wrapper.
+Planned control refinements, driven by the existing `P=` and `U=` state frames:
+- Inventory mode (`U=inventory`): show only the inventory buttons on the right while keeping the direction pad visible.
+- `M` button when paused or at game over (`P=2` / `P=3`) to return to the main menu.
+- Diagonal direction pad: four corner buttons on the 3×3 pad, each sending two arrow sequences in one input tick.
 
-Planned: keep the wrapper minimal; wrapper-side rendering changes only if device measurements show terminal drawing is the bottleneck.
+Keep the wrapper minimal; wrapper-side rendering changes only if device measurements show terminal drawing is the bottleneck.
 
 ## Links
 
