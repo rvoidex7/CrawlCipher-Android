@@ -9,6 +9,7 @@ class TerminalHost(
     interface Listener {
         fun onOutput(bytes: ByteArray)
         fun onUiState(state: String)
+        fun onCorePhase(phase: Int)
         fun onStatus(text: String)
         fun onExit(exitCode: Int)
     }
@@ -16,7 +17,10 @@ class TerminalHost(
     private val debugLog = if (BuildConfig.DEBUG) RuntimeDebugLog() else null
     private val signalParser = SessionSignalParser { key, value ->
         when (key) {
-            "P" -> debugLog?.add("state", "Core session phase $value")
+            "P" -> {
+                debugLog?.add("state", "Core session phase $value")
+                listener.onCorePhase(value.toIntOrNull() ?: 0)
+            }
             "U" -> {
                 debugLog?.add("state", "UI state $value")
                 listener.onUiState(value)

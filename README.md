@@ -50,10 +50,12 @@ Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input 
 
 Debug builds expose a `Log` button in the top corner that toggles a panel above the on-screen controls: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds hide the button and do not collect the log; state frames are still parsed in release builds.
 
-Planned control refinements, driven by the existing `P=` and `U=` state frames:
-- Inventory mode (`U=inventory`): show only the inventory buttons on the right while keeping the direction pad visible.
-- `M` button when paused or at game over (`P=2` / `P=3`) to return to the main menu.
-- Diagonal direction pad: four corner buttons on the 3×3 pad, each sending two arrow sequences in one input tick.
+Control mode, driven by the `P=` and `U=` state frames:
+- Controls are hidden during splash, including on first launch.
+- Inventory mode (`U=inventory`): the right-hand panel shows only inventory keys (`I`, `ESC`, `A`, `Z`, `X`, `C`, `U`, `SELECT`); the direction pad stays visible.
+- `M` button appears when paused or at game over (`P=2` / `P=3`) to return to the main menu.
+
+Planned: diagonal direction pad — four corner buttons on the 3×3 pad, each sending two arrow sequences in one input tick.
 
 Keep the wrapper minimal; wrapper-side rendering changes only if device measurements show terminal drawing is the bottleneck.
 

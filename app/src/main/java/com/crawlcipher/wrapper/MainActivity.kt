@@ -28,6 +28,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var debugLogView: TextView
     private lateinit var controlPanel: View
     private lateinit var dpad: View
+    private var uiState = ""
+    private var corePhase = 0
+
+    companion object {
+        private val PLAY_ONLY_BUTTONS = intArrayOf(
+            R.id.controlSpace, R.id.controlF, R.id.controlP, R.id.controlR
+        )
+    }
 
     private val refreshLog = object : Runnable {
         override fun run() {
@@ -81,9 +89,15 @@ class MainActivity : AppCompatActivity() {
 
             override fun onUiState(state: String) {
                 runOnUiThread {
-                    val visible = state != "splash"
-                    controlPanel.visibility = if (visible) View.VISIBLE else View.GONE
-                    dpad.visibility = if (visible) View.VISIBLE else View.GONE
+                    uiState = state
+                    applyControlMode()
+                }
+            }
+
+            override fun onCorePhase(phase: Int) {
+                runOnUiThread {
+                    corePhase = phase
+                    applyControlMode()
                 }
             }
 
@@ -148,6 +162,19 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlR).setOnClickListener { sendControl("r") }
         findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\r") }
         findViewById<Button>(R.id.controlEsc).setOnClickListener { sendControl("\u001B") }
+        findViewById<Button>(R.id.controlM).setOnClickListener { sendControl("m") }
+    }
+
+    private fun applyControlMode() {
+        val visible = uiState != "splash"
+        controlPanel.visibility = if (visible) View.VISIBLE else View.GONE
+        dpad.visibility = if (visible) View.VISIBLE else View.GONE
+        val inventory = uiState == "inventory"
+        for (id in PLAY_ONLY_BUTTONS) {
+            findViewById<View>(id).visibility = if (inventory) View.GONE else View.VISIBLE
+        }
+        findViewById<View>(R.id.controlM).visibility =
+            if (corePhase == 2 || corePhase == 3) View.VISIBLE else View.GONE
     }
 
     override fun onStart() {
