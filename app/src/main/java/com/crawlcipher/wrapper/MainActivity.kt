@@ -28,16 +28,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var debugLogPanel: View
     private lateinit var debugLogScroll: ScrollView
     private lateinit var debugLogView: TextView
-    private lateinit var rightControls: View
+    private lateinit var bottomControls: View
     private lateinit var dpad: View
     private var uiState = ""
     private var corePhase = 0
 
     companion object {
-        private val PLAY_ONLY_VIEWS = intArrayOf(
-            R.id.controlRow0, R.id.controlRow1,
-            R.id.controlSpace, R.id.controlF, R.id.controlP,
-            R.id.controlR, R.id.controlX, R.id.controlC
+        private val PLAY_BUTTONS = intArrayOf(
+            R.id.controlSpace, R.id.controlF, R.id.controlP, R.id.controlR, R.id.controlI
+        )
+        private val INVENTORY_ONLY_BUTTONS = intArrayOf(
+            R.id.controlClose, R.id.controlU
         )
     }
 
@@ -82,7 +83,7 @@ class MainActivity : AppCompatActivity() {
         terminalView.setTerminalViewClient(terminalClients)
         terminalView.attachSession(terminalSession)
         terminalClients.setFontSizeSp(12f)
-        rightControls = findViewById(R.id.rightControls)
+        bottomControls = findViewById(R.id.bottomControls)
         dpad = findViewById(R.id.dpad)
         terminalView.requestFocus()
 
@@ -162,12 +163,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlDownRight).setOnClickListener { sendControl("\u001B[B\u001B[C") }
         findViewById<Button>(R.id.controlSpace).setOnClickListener { sendControl(" ") }
         findViewById<Button>(R.id.controlF).setOnClickListener { sendControl("f") }
-        findViewById<Button>(R.id.controlA).setOnClickListener { sendControl("a") }
-        findViewById<Button>(R.id.controlZ).setOnClickListener { sendControl("z") }
         findViewById<Button>(R.id.controlP).setOnClickListener { sendControl("p") }
         findViewById<Button>(R.id.controlI).setOnClickListener { sendControl("i") }
-        findViewById<Button>(R.id.controlX).setOnClickListener { sendControl("x") }
-        findViewById<Button>(R.id.controlC).setOnClickListener { sendControl("c") }
+        findViewById<Button>(R.id.controlClose).setOnClickListener { sendControl("i") }
         findViewById<Button>(R.id.controlU).setOnClickListener { sendControl("u") }
         findViewById<Button>(R.id.controlR).setOnClickListener { sendControl("r") }
         findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\r") }
@@ -233,23 +231,31 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyControlMode() {
         val visible = uiState != "splash"
-        rightControls.visibility = if (visible) View.VISIBLE else View.GONE
+        bottomControls.visibility = if (visible) View.VISIBLE else View.GONE
         dpad.visibility = if (visible) View.VISIBLE else View.GONE
         val inventory = uiState == "inventory"
-        for (id in PLAY_ONLY_VIEWS) {
-            findViewById<View>(id).visibility = if (inventory) View.GONE else View.VISIBLE
+        val playing = corePhase == 1 && !inventory
+        val ended = corePhase == 2 || corePhase == 3
+        for (id in PLAY_BUTTONS) {
+            findViewById<View>(id).visibility = if (playing) View.VISIBLE else View.GONE
         }
-        findViewById<Button>(R.id.controlSelect).text = if (inventory) "EQUIP" else "ENTER"
-        findViewById<Button>(R.id.controlI).text = if (inventory) "CLOSE" else "I"
-        findViewById<Button>(R.id.controlU).text = if (inventory) "UNEQUIP" else "U"
+        for (id in INVENTORY_ONLY_BUTTONS) {
+            findViewById<View>(id).visibility = if (inventory) View.VISIBLE else View.GONE
+        }
+        val select = findViewById<Button>(R.id.controlSelect)
+        val showSelect = inventory || corePhase == 0
+        select.visibility = if (showSelect) View.VISIBLE else View.GONE
+        select.text = if (inventory) "EQUIP" else "ENTER"
         findViewById<View>(R.id.controlM).visibility =
-            if (corePhase == 2 || corePhase == 3) View.VISIBLE else View.GONE
+            if (ended && !inventory) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.focusStrip).visibility =
+            if (playing || inventory) View.VISIBLE else View.GONE
         val esc = findViewById<Button>(R.id.controlEsc)
         esc.visibility = if (visible && !inventory) View.VISIBLE else View.GONE
-        esc.text = when {
-            corePhase == 2 -> "RESUME"
-            uiState == "menu" -> "ESC"
-            else -> "PAUSE"
+        esc.text = when (corePhase) {
+            1 -> "PAUSE"
+            2 -> "RESUME"
+            else -> "ESC"
         }
     }
 

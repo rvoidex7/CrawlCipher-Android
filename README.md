@@ -51,12 +51,13 @@ Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input 
 Debug builds open the log panel on long-pressing the top-right `ESC` button: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds do not collect the log; state frames are still parsed in release builds.
 
 Control mode, driven by the `P=` and `U=` state frames:
-- Controls are hidden during splash, including on first launch; visible buttons pack toward the bottom and right edges, with no gaps left by hidden rows.
+- Controls are hidden during splash, including on first launch; visible buttons pack toward the bottom and right edges, with no gaps left by hidden cells.
 - The 3×3 direction pad covers all 8 directions: its four corner buttons send two arrow sequences in one input tick so the runtime resolves them as a diagonal.
 - Top-right `ESC` changes label with state (`PAUSE`, `RESUME`, `ESC`) and is hidden in inventory.
-- Inventory mode (`U=inventory`): the right-hand panel shows only `A`, `Z`, `I` (`CLOSE`), `U` (`UNEQUIP`), and `ENTER` (`EQUIP`); the direction pad stays visible. Button labels switch with state.
-- `MENU` button appears when paused or at game over (`P=2` / `P=3`) to return to the main menu.
-- A narrow strip right of the button panel controls segment focus: horizontal sliding sends `A`/`Z` step by step, tapping the right/left end sends one step, and holding an end sends `Shift+A`/`Shift+Z` to jump to the head or tail.
+- Playing (`P=1`): `SPACE` (fire), `F` (strike), `P` (autopilot), `R` (restart), `I` (open inventory), plus the focus strip and direction pad.
+- Inventory (`U=inventory`): a single bottom row in the 3-column panel — `CLOSE` (I) at the left, `UNEQUIP` (U), `EQUIP` (Enter) at the bottom-right corner; the direction pad and focus strip stay visible.
+- Menu (`P=0`) shows `ENTER` at the bottom-right corner and `ESC`; paused or game over (`P=2` / `P=3`) shows `MENU` to return to the main menu.
+- A thin horizontal `Z ⟷ A` strip between the direction pad and the button panel controls segment focus: horizontal sliding sends `A`/`Z` step by step, tapping the right/left end sends one step, and holding an end sends `Shift+A`/`Shift+Z` to jump to the head or tail.
 
 Keep the wrapper minimal; wrapper-side rendering changes only if device measurements show terminal drawing is the bottleneck.
 

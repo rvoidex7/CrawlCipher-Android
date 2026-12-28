@@ -23,8 +23,8 @@
     <Button
         android:focusable="false"
         android:id="@+id/controlEsc"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="64dp"
+        android:layout_height="40dp"
         android:layout_gravity="top|end"
         android:layout_marginTop="12dp"
         android:layout_marginEnd="12dp"
@@ -37,7 +37,7 @@
         android:padding="0dp"
         android:text="ESC"
         android:textAllCaps="false"
-        android:textSize="12sp"
+        android:textSize="10sp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -100,198 +100,22 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/rightControls"
-        android:layout_width="wrap_content"
+        android:id="@+id/bottomControls"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="16dp"
-        android:gravity="bottom|end"
+        android:gravity="bottom"
         android:orientation="horizontal"
         android:visibility="gone">
 
-        <LinearLayout
-            android:id="@+id/controlPanel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="bottom|end"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/controlRow0"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlSpace"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="SPACE"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlF"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="F"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlP"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="P"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/controlRow1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlR"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="R"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlX"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="X"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlC"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="C"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/controlRow2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlA"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="A"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlZ"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="Z"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlI"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="I"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/controlRow3"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlU"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="U"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlSelect"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="ENTER"
-                    android:textAllCaps="false"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:focusable="false"
-                    android:id="@+id/controlM"
-                    android:layout_width="56dp"
-                    android:layout_height="40dp"
-                    android:minWidth="0dp"
-                    android:text="MENU"
-                    android:textAllCaps="false"
-                    android:textSize="11sp"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/focusStrip"
-            android:layout_width="36dp"
-            android:layout_height="160dp"
-            android:layout_marginStart="8dp"
-            android:background="#44777777"
-            android:focusable="false"
-            android:gravity="bottom|center_horizontal"
-            android:paddingBottom="4dp"
-            android:text="Z  A"
-            android:textColor="#EEEEEE"
-            android:textSize="10sp" />
-    </LinearLayout>
-
     <GridLayout
         android:id="@+id/dpad"
-        android:layout_width="wrap_content"
+        android:layout_width="144dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="16dp"
-        android:layout_marginBottom="16dp"
+        android:layout_gravity="bottom"
         android:columnCount="3"
         android:rowCount="3"
         android:visibility="gone">
@@ -432,5 +256,196 @@
             android:text="→"
             android:textSize="22sp" />
     </GridLayout>
+
+        <TextView
+            android:id="@+id/focusStrip"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="#44777777"
+            android:focusable="false"
+            android:gravity="center"
+            android:text="Z   ⟷   A"
+            android:textColor="#EEEEEE"
+            android:textSize="11sp" />
+
+        <GridLayout
+            android:id="@+id/controlPanel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:columnCount="3"
+            android:rowCount="3">
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlSpace"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="0"
+                android:layout_row="0"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="SPACE"
+                android:textAllCaps="false"
+                android:textSize="10sp" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlF"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="1"
+                android:layout_row="0"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="F"
+                android:textAllCaps="false"
+                android:textSize="10sp" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlP"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="2"
+                android:layout_row="0"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="P"
+                android:textAllCaps="false"
+                android:textSize="10sp" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlR"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="1"
+                android:layout_row="1"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="R"
+                android:textAllCaps="false"
+                android:textSize="10sp" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlI"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="2"
+                android:layout_row="1"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="I"
+                android:textAllCaps="false"
+                android:textSize="10sp" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlClose"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="0"
+                android:layout_row="2"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="CLOSE"
+                android:textAllCaps="false"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlU"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="1"
+                android:layout_row="2"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="UNEQUIP"
+                android:textAllCaps="false"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlSelect"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="2"
+                android:layout_row="2"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="ENTER"
+                android:textAllCaps="false"
+                android:textSize="10sp"
+                android:visibility="gone" />
+
+            <Button
+                android:focusable="false"
+                android:id="@+id/controlM"
+                android:layout_width="62dp"
+                android:layout_height="40dp"
+                android:layout_column="0"
+                android:layout_row="1"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="MENU"
+                android:textAllCaps="false"
+                android:textSize="10sp"
+                android:visibility="gone" />
+        </GridLayout>
+    </LinearLayout>
+
 
 </FrameLayout>
