@@ -30,12 +30,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var debugLogView: TextView
     private lateinit var bottomControls: View
     private lateinit var dpad: View
+    private lateinit var topRightControls: View
     private var uiState = ""
     private var corePhase = 0
 
     companion object {
         private val PLAY_BUTTONS = intArrayOf(
-            R.id.controlSpace, R.id.controlF, R.id.controlP, R.id.controlR, R.id.controlI
+            R.id.controlSpace, R.id.controlF, R.id.controlI
         )
         private val INVENTORY_ONLY_BUTTONS = intArrayOf(
             R.id.controlClose, R.id.controlU
@@ -85,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         terminalClients.setFontSizeSp(12f)
         bottomControls = findViewById(R.id.bottomControls)
         dpad = findViewById(R.id.dpad)
+        topRightControls = findViewById(R.id.topRightControls)
         terminalView.requestFocus()
 
         terminalHost = TerminalHost(object : TerminalHost.Listener {
@@ -167,7 +169,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlI).setOnClickListener { sendControl("i") }
         findViewById<Button>(R.id.controlClose).setOnClickListener { sendControl("i") }
         findViewById<Button>(R.id.controlU).setOnClickListener { sendControl("u") }
-        findViewById<Button>(R.id.controlR).setOnClickListener { sendControl("r") }
+        findViewById<Button>(R.id.controlRestart).setOnClickListener { sendControl("r") }
         findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\r") }
         findViewById<Button>(R.id.controlM).setOnClickListener { sendControl("m") }
         setupFocusStrip()
@@ -239,6 +241,7 @@ class MainActivity : AppCompatActivity() {
         for (id in PLAY_BUTTONS) {
             findViewById<View>(id).visibility = if (playing) View.VISIBLE else View.GONE
         }
+        findViewById<View>(R.id.controlP).visibility = if (playing) View.VISIBLE else View.GONE
         for (id in INVENTORY_ONLY_BUTTONS) {
             findViewById<View>(id).visibility = if (inventory) View.VISIBLE else View.GONE
         }
@@ -246,12 +249,14 @@ class MainActivity : AppCompatActivity() {
         val showSelect = inventory || corePhase == 0
         select.visibility = if (showSelect) View.VISIBLE else View.GONE
         select.text = if (inventory) "EQUIP" else "ENTER"
+        topRightControls.visibility = if (visible && !inventory) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.controlRestart).visibility =
+            if (corePhase == 2) View.VISIBLE else View.GONE
         findViewById<View>(R.id.controlM).visibility =
-            if (ended && !inventory) View.VISIBLE else View.GONE
+            if (ended) View.VISIBLE else View.GONE
         findViewById<View>(R.id.focusStrip).visibility =
             if (playing || inventory) View.VISIBLE else View.GONE
         val esc = findViewById<Button>(R.id.controlEsc)
-        esc.visibility = if (visible && !inventory) View.VISIBLE else View.GONE
         esc.text = when (corePhase) {
             1 -> "PAUSE"
             2 -> "RESUME"
