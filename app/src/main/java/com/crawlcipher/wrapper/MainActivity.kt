@@ -33,7 +33,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private val PLAY_ONLY_BUTTONS = intArrayOf(
-            R.id.controlSpace, R.id.controlF, R.id.controlP, R.id.controlR
+            R.id.controlSpace, R.id.controlF, R.id.controlP, R.id.controlR,
+            R.id.controlX, R.id.controlC, R.id.controlEsc
         )
     }
 
@@ -177,6 +178,9 @@ class MainActivity : AppCompatActivity() {
         for (id in PLAY_ONLY_BUTTONS) {
             findViewById<View>(id).visibility = if (inventory) View.GONE else View.VISIBLE
         }
+        findViewById<Button>(R.id.controlSelect).text = if (inventory) "EQUIP" else "ENTER"
+        findViewById<Button>(R.id.controlI).text = if (inventory) "CLOSE" else "I"
+        findViewById<Button>(R.id.controlU).text = if (inventory) "UNEQUIP" else "U"
         findViewById<View>(R.id.controlM).visibility =
             if (corePhase == 2 || corePhase == 3) View.VISIBLE else View.GONE
     }
