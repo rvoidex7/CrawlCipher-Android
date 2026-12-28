@@ -150,6 +150,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.controlDown).setOnClickListener { sendControl("\u001B[B") }
         findViewById<Button>(R.id.controlRight).setOnClickListener { sendControl("\u001B[C") }
         findViewById<Button>(R.id.controlLeft).setOnClickListener { sendControl("\u001B[D") }
+        findViewById<Button>(R.id.controlUpLeft).setOnClickListener { sendControl("\u001B[A\u001B[D") }
+        findViewById<Button>(R.id.controlUpRight).setOnClickListener { sendControl("\u001B[A\u001B[C") }
+        findViewById<Button>(R.id.controlDownLeft).setOnClickListener { sendControl("\u001B[B\u001B[D") }
+        findViewById<Button>(R.id.controlDownRight).setOnClickListener { sendControl("\u001B[B\u001B[C") }
         findViewById<Button>(R.id.controlSpace).setOnClickListener { sendControl(" ") }
         findViewById<Button>(R.id.controlF).setOnClickListener { sendControl("f") }
         findViewById<Button>(R.id.controlA).setOnClickListener { sendControl("a") }

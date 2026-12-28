@@ -52,10 +52,9 @@ Debug builds expose a `Log` button in the top corner that toggles a panel above 
 
 Control mode, driven by the `P=` and `U=` state frames:
 - Controls are hidden during splash, including on first launch.
+- The 3×3 direction pad covers all 8 directions: its four corner buttons send two arrow sequences in one input tick so the runtime resolves them as a diagonal.
 - Inventory mode (`U=inventory`): the right-hand panel shows only inventory keys (`I`, `ESC`, `A`, `Z`, `X`, `C`, `U`, `SELECT`); the direction pad stays visible.
 - `M` button appears when paused or at game over (`P=2` / `P=3`) to return to the main menu.
-
-Planned: diagonal direction pad — four corner buttons on the 3×3 pad, each sending two arrow sequences in one input tick.
 
 Keep the wrapper minimal; wrapper-side rendering changes only if device measurements show terminal drawing is the bottleneck.
 
