@@ -51,7 +51,7 @@ Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input 
 Debug builds open the log panel on long-pressing the top-right `ESC` button: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds do not collect the log; state frames are still parsed in release builds.
 
 Control mode, driven by the `P=` and `U=` state frames:
-- Controls are hidden during splash, including on first launch; visible buttons pack toward the bottom and right edges, with no gaps left by hidden cells.
+- Controls are hidden during splash, including on first launch; visible buttons stay anchored to the bottom and right edges, and inactive cells stay reserved (`INVISIBLE`) so the pad and `ENTER` never shift.
 - The 3×3 direction pad covers all 8 directions: its four corner buttons send two arrow sequences in one input tick so the runtime resolves them as a diagonal.
 - Top-right stack: `ESC` changes label with state (`PAUSE`, `RESUME`) and is hidden at game over (`P=3`); `RESTART` appears below it when paused or at game over, and `MENU` below that. The whole stack is hidden in inventory.
 - On-screen buttons are built in `MainActivity` from shared size and spacing constants, with the same semi-transparent style as the focus strip and `3dp` gaps.
