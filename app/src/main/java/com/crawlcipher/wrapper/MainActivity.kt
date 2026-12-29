@@ -12,7 +12,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -41,6 +43,12 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val GAP_DP = 3
+        private const val PAD_SIZE_DP = 280
+        private const val PAD_X_DP = 0
+        private const val PAD_Y_DP = 0
+        private const val PAD_SIZE_MIN_DP = 180
+        private const val PAD_SIZE_MAX_DP = 380
+        private const val PAD_OFFSET_MAX_DP = 120
         private const val PAD_VIEWPORT = 440f
         private const val PAD_CENTER_RADIUS = 52f
         private const val ACTION_WIDTH_DP = 62
@@ -104,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         buildControls()
         bottomControls = findViewById(R.id.bottomControls)
         dpad = findViewById(R.id.dpad)
+        applyDpadLayout(PAD_SIZE_DP, PAD_X_DP, PAD_Y_DP)
         topRightControls = findViewById(R.id.topRightControls)
         terminalView.requestFocus()
 
@@ -146,6 +155,7 @@ class MainActivity : AppCompatActivity() {
             debugLogPanel = findViewById(R.id.debugLogPanel)
             debugLogScroll = findViewById(R.id.debugLogScroll)
             debugLogView = findViewById(R.id.debugLogView)
+            setupDpadSliders()
             escButton.setOnLongClickListener {
                 val show = debugLogPanel.visibility != View.VISIBLE
                 debugLogPanel.visibility = if (show) View.VISIBLE else View.GONE
@@ -244,6 +254,50 @@ class MainActivity : AppCompatActivity() {
             }
             panel.addCell(row, wrap, wrap, r)
         }
+    }
+
+    private fun applyDpadLayout(sizeDp: Int, xDp: Int, yDp: Int) {
+        dpad.layoutParams = FrameLayout.LayoutParams(
+            dp(sizeDp), dp(sizeDp), Gravity.BOTTOM or Gravity.START
+        ).apply {
+            leftMargin = dp(xDp)
+            bottomMargin = dp(yDp)
+        }
+    }
+
+    private fun setupDpadSliders() {
+        val sizeSlider = findViewById<SeekBar>(R.id.dpadSizeSlider)
+        val xSlider = findViewById<SeekBar>(R.id.dpadXSlider)
+        val ySlider = findViewById<SeekBar>(R.id.dpadYSlider)
+        val sizeValue = findViewById<TextView>(R.id.dpadSizeValue)
+        val xValue = findViewById<TextView>(R.id.dpadXValue)
+        val yValue = findViewById<TextView>(R.id.dpadYValue)
+        sizeSlider.max = PAD_SIZE_MAX_DP - PAD_SIZE_MIN_DP
+        xSlider.max = PAD_OFFSET_MAX_DP
+        ySlider.max = PAD_OFFSET_MAX_DP
+        sizeSlider.progress = PAD_SIZE_DP - PAD_SIZE_MIN_DP
+        xSlider.progress = PAD_X_DP
+        ySlider.progress = PAD_Y_DP
+
+        fun update() {
+            val size = PAD_SIZE_MIN_DP + sizeSlider.progress
+            val x = xSlider.progress
+            val y = ySlider.progress
+            sizeValue.text = "Size $size"
+            xValue.text = "X $x"
+            yValue.text = "Y $y"
+            applyDpadLayout(size, x, y)
+        }
+        listOf(sizeSlider, xSlider, ySlider).forEach { slider ->
+            slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) update()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) { refocusTerminal() }
+            })
+        }
+        update()
     }
 
     @SuppressLint("ClickableViewAccessibility")

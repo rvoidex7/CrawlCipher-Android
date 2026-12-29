@@ -48,7 +48,7 @@ Both are in git history.
 
 Targets `arm64-v8a` only, with touch controls alongside hardware keyboard input and pinch-zoom font scaling. There is no on-screen keyboard: the soft keyboard stays hidden, and text entry requires a hardware keyboard. A clean runtime exit (code 0) finishes the app; non-zero exits stay on screen with an error banner.
 
-Debug builds open the log panel on long-pressing the top-right `ESC` button: auto-scrolling to the newest line, a copy-to-clipboard button, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds do not collect the log; state frames are still parsed in release builds.
+Debug builds open the log panel on long-pressing the top-right `ESC` button: auto-scrolling to the newest line, a copy-to-clipboard button, `Size` / `X` / `Y` sliders to tune the direction pad live, and only `runtime` / `error` / `exit` / `state` entries (no raw PTY output). Release builds do not collect the log or show the sliders; state frames are still parsed in release builds.
 
 Control mode, driven by the `P=` and `U=` state frames:
 - Controls are hidden during splash, including on first launch; visible buttons stay anchored to the bottom and right edges, and inactive cells stay reserved (`INVISIBLE`) so the pad and `ENTER` never shift.
