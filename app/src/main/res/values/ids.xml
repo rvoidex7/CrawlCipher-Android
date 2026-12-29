@@ -3,15 +3,6 @@
     <item name="controlEsc" type="id" />
     <item name="controlRestart" type="id" />
     <item name="controlM" type="id" />
-    <item name="controlUpLeft" type="id" />
-    <item name="controlUp" type="id" />
-    <item name="controlUpRight" type="id" />
-    <item name="controlLeft" type="id" />
-    <item name="controlP" type="id" />
-    <item name="controlRight" type="id" />
-    <item name="controlDownLeft" type="id" />
-    <item name="controlDown" type="id" />
-    <item name="controlDownRight" type="id" />
     <item name="controlSpace" type="id" />
     <item name="controlF" type="id" />
     <item name="controlI" type="id" />

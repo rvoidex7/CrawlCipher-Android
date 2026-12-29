@@ -37,13 +37,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var topRightControls: View
     private var uiState = ""
     private var corePhase = 0
+    private var gameplayActive = false
 
     companion object {
         private const val GAP_DP = 3
-        private const val PAD_CELL_DP = 48
+        private const val PAD_VIEWPORT = 440f
+        private const val PAD_CENTER_RADIUS = 52f
         private const val ACTION_WIDTH_DP = 62
         private const val ACTION_HEIGHT_DP = 40
         private const val TOP_WIDTH_DP = 64
+        private val PAD_DIRECTIONS = arrayOf(
+            "\u001B[A", "\u001B[A\u001B[C", "\u001B[C", "\u001B[B\u001B[C",
+            "\u001B[B", "\u001B[B\u001B[D", "\u001B[D", "\u001B[A\u001B[D"
+        )
         private val PLAY_BUTTONS = intArrayOf(
             R.id.controlSpace, R.id.controlF, R.id.controlI
         )
@@ -165,6 +171,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        setupDpad()
         setupFocusStrip()
     }
 
@@ -196,7 +203,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildControls() {
-        val pad = dp(PAD_CELL_DP)
         val actionW = dp(ACTION_WIDTH_DP)
         val actionH = dp(ACTION_HEIGHT_DP)
         val topW = dp(TOP_WIDTH_DP)
@@ -211,33 +217,6 @@ class MainActivity : AppCompatActivity() {
             val b = controlButton(id, text, key)
             if (i > 0) b.visibility = View.GONE
             top.addCell(b, topW, actionH, i)
-        }
-
-        val padRoot = findViewById<LinearLayout>(R.id.dpad)
-        val padLayout = listOf(
-            listOf(
-                Triple(R.id.controlUpLeft, "↖", "\u001B[A\u001B[D"),
-                Triple(R.id.controlUp, "↑", "\u001B[A"),
-                Triple(R.id.controlUpRight, "↗", "\u001B[A\u001B[C")
-            ),
-            listOf(
-                Triple(R.id.controlLeft, "←", "\u001B[D"),
-                Triple(R.id.controlP, "P", "p"),
-                Triple(R.id.controlRight, "→", "\u001B[C")
-            ),
-            listOf(
-                Triple(R.id.controlDownLeft, "↙", "\u001B[B\u001B[D"),
-                Triple(R.id.controlDown, "↓", "\u001B[B"),
-                Triple(R.id.controlDownRight, "↘", "\u001B[B\u001B[C")
-            )
-        )
-        padLayout.forEachIndexed { r, cells ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            cells.forEachIndexed { c, (id, text, key) ->
-                val size = if (text.length == 1 && text in "↑↓←→") 22f else 18f
-                row.addCell(controlButton(id, text, key, size), pad, pad, c)
-            }
-            padRoot.addCell(row, wrap, wrap, r)
         }
 
         val panel = findViewById<LinearLayout>(R.id.controlPanel)
@@ -264,6 +243,50 @@ class MainActivity : AppCompatActivity() {
                 row.addCell(b, actionW, actionH, c)
             }
             panel.addCell(row, wrap, wrap, r)
+        }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupDpad() {
+        var lastDirection = -2
+        var pressedCenter = false
+
+        fun directionAt(view: View, x: Float, y: Float): Int {
+            val scale = view.width / PAD_VIEWPORT
+            val dx = x - view.width / 2f
+            val dy = y - view.height / 2f
+            if (kotlin.math.hypot(dx, dy) < PAD_CENTER_RADIUS * scale) return -1
+            val angle = (Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())) + 450.0) % 360.0
+            return Math.round(angle / 45.0).toInt() % 8
+        }
+
+        dpad.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    val dir = directionAt(view, event.x, event.y)
+                    lastDirection = dir
+                    pressedCenter = dir == -1
+                    if (dir >= 0) sendControl(PAD_DIRECTIONS[dir])
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dir = directionAt(view, event.x, event.y)
+                    if (dir != lastDirection) {
+                        lastDirection = dir
+                        pressedCenter = false
+                        if (dir >= 0) sendControl(PAD_DIRECTIONS[dir])
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (pressedCenter && gameplayActive) sendControl("p")
+                    lastDirection = -2
+                    pressedCenter = false
+                    refocusTerminal()
+                    true
+                }
+                else -> true
+            }
         }
     }
 
@@ -329,11 +352,11 @@ class MainActivity : AppCompatActivity() {
         dpad.visibility = if (visible) View.VISIBLE else View.GONE
         val inventory = uiState == "inventory"
         val playing = corePhase == 1 && !inventory
+        gameplayActive = playing
         val ended = corePhase == 2 || corePhase == 3
         for (id in PLAY_BUTTONS) {
             findViewById<View>(id).visibility = if (playing) View.VISIBLE else View.GONE
         }
-        findViewById<View>(R.id.controlP).visibility = if (playing) View.VISIBLE else View.INVISIBLE
         for (id in INVENTORY_ONLY_BUTTONS) {
             findViewById<View>(id).visibility = if (inventory) View.VISIBLE else View.GONE
         }

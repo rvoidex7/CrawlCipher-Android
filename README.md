@@ -52,11 +52,11 @@ Debug builds open the log panel on long-pressing the top-right `ESC` button: aut
 
 Control mode, driven by the `P=` and `U=` state frames:
 - Controls are hidden during splash, including on first launch; visible buttons stay anchored to the bottom and right edges, and inactive cells stay reserved (`INVISIBLE`) so the pad and `ENTER` never shift.
-- The 3×3 direction pad covers all 8 directions: its four corner buttons send two arrow sequences in one input tick so the runtime resolves them as a diagonal.
+- The 8-direction pad uses `res/drawable/dpad.xml` as a single semi-transparent view: angle hit-testing maps touch position to one of 8 directions, sliding a held finger across wedges changes direction continuously, and diagonal directions send two arrow sequences in one input tick.
 - Top-right stack: `ESC` changes label with state (`PAUSE`, `RESUME`) and is hidden at game over (`P=3`); `RESTART` appears below it when paused or at game over, and `MENU` below that. The whole stack is hidden in inventory.
 - On-screen buttons are built in `MainActivity` from shared size and spacing constants, with the same semi-transparent style as the focus strip and `3dp` gaps.
-- `P` (autopilot) sits in the center cell of the direction pad while playing.
-- Playing (`P=1`): `SPACE` (fire), `F` (strike), `I` (open inventory), `P` in the pad center, plus the focus strip and direction pad.
+- `P` (autopilot) is triggered by tapping the center wedge of the direction pad while playing.
+- Playing (`P=1`): `SPACE` (fire), `F` (strike), `I` (open inventory), `P` at the pad center, plus the focus strip and direction pad.
 - Inventory (`U=inventory`): a single bottom row in the 3-column panel — `CLOSE` (I) at the left, `UNEQUIP` (U), `EQUIP` (Enter) at the bottom-right corner; the direction pad and focus strip stay visible.
 - Menu (`P=0`) shows `ENTER` at the bottom-right corner and `ESC`.
 - A thin horizontal `Z ⟷ A` strip between the direction pad and the button panel controls segment focus: horizontal sliding sends `A`/`Z` step by step, tapping the right/left end sends one step, and holding an end sends `Shift+A`/`Shift+Z` to jump to the head or tail.
