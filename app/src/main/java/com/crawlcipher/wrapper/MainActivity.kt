@@ -43,21 +43,14 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val GAP_DP = 3
-        private const val PAD_SIZE_DP = 280
+        private const val PAD_SIZE_DP = 214
         private const val PAD_X_DP = 0
-        private const val PAD_Y_DP = 0
+        private const val PAD_Y_DP = 27
         private const val PAD_SIZE_MIN_DP = 180
         private const val PAD_SIZE_MAX_DP = 380
-        private const val PAD_OFFSET_MAX_DP = 120
-        private const val PAD_VIEWPORT = 440f
-        private const val PAD_CENTER_RADIUS = 52f
         private const val ACTION_WIDTH_DP = 62
         private const val ACTION_HEIGHT_DP = 40
         private const val TOP_WIDTH_DP = 64
-        private val PAD_DIRECTIONS = arrayOf(
-            "\u001B[A", "\u001B[A\u001B[C", "\u001B[C", "\u001B[B\u001B[C",
-            "\u001B[B", "\u001B[B\u001B[D", "\u001B[D", "\u001B[A\u001B[D"
-        )
         private val PLAY_BUTTONS = intArrayOf(
             R.id.controlSpace, R.id.controlF, R.id.controlI
         )
@@ -257,12 +250,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyDpadLayout(sizeDp: Int, xDp: Int, yDp: Int) {
-        dpad.layoutParams = FrameLayout.LayoutParams(
+        findViewById<View>(R.id.dpad).layoutParams = FrameLayout.LayoutParams(
             dp(sizeDp), dp(sizeDp), Gravity.BOTTOM or Gravity.START
         ).apply {
             leftMargin = dp(xDp)
             bottomMargin = dp(yDp)
         }
+        val strip = findViewById<View>(R.id.focusStrip)
+        val panelWidthDp = ACTION_WIDTH_DP * 3 + GAP_DP * 2 + 16
+        val metrics = resources.displayMetrics
+        val (leftMarginDp, abovePad) = DpadGeometry.focusStripPlacement(
+            metrics.widthPixels / metrics.density, xDp, sizeDp, panelWidthDp
+        )
+        val lp = strip.layoutParams as LinearLayout.LayoutParams
+        lp.leftMargin = dp(leftMarginDp)
+        lp.rightMargin = dp(8)
+        lp.bottomMargin = if (!abovePad) dp(16) else
+            minOf(dp(yDp + sizeDp + 8), metrics.heightPixels - dp(56))
+        strip.layoutParams = lp
     }
 
     private fun setupDpadSliders() {
@@ -273,14 +278,14 @@ class MainActivity : AppCompatActivity() {
         val xValue = findViewById<TextView>(R.id.dpadXValue)
         val yValue = findViewById<TextView>(R.id.dpadYValue)
         sizeSlider.max = PAD_SIZE_MAX_DP - PAD_SIZE_MIN_DP
-        xSlider.max = PAD_OFFSET_MAX_DP
-        ySlider.max = PAD_OFFSET_MAX_DP
         sizeSlider.progress = PAD_SIZE_DP - PAD_SIZE_MIN_DP
         xSlider.progress = PAD_X_DP
         ySlider.progress = PAD_Y_DP
 
         fun update() {
             val size = PAD_SIZE_MIN_DP + sizeSlider.progress
+            xSlider.max = size
+            ySlider.max = size
             val x = xSlider.progress
             val y = ySlider.progress
             sizeValue.text = "Size $size"
@@ -305,14 +310,8 @@ class MainActivity : AppCompatActivity() {
         var lastDirection = -2
         var pressedCenter = false
 
-        fun directionAt(view: View, x: Float, y: Float): Int {
-            val scale = view.width / PAD_VIEWPORT
-            val dx = x - view.width / 2f
-            val dy = y - view.height / 2f
-            if (kotlin.math.hypot(dx, dy) < PAD_CENTER_RADIUS * scale) return -1
-            val angle = (Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())) + 450.0) % 360.0
-            return Math.round(angle / 45.0).toInt() % 8
-        }
+        fun directionAt(view: View, x: Float, y: Float) =
+            DpadGeometry.directionAt(view.width.toFloat(), view.height.toFloat(), x, y)
 
         dpad.setOnTouchListener { view, event ->
             when (event.actionMasked) {
@@ -320,7 +319,7 @@ class MainActivity : AppCompatActivity() {
                     val dir = directionAt(view, event.x, event.y)
                     lastDirection = dir
                     pressedCenter = dir == -1
-                    if (dir >= 0) sendControl(PAD_DIRECTIONS[dir])
+                    if (dir >= 0) sendControl(DpadGeometry.DIRECTIONS[dir])
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -328,7 +327,7 @@ class MainActivity : AppCompatActivity() {
                     if (dir != lastDirection) {
                         lastDirection = dir
                         pressedCenter = false
-                        if (dir >= 0) sendControl(PAD_DIRECTIONS[dir])
+                        if (dir >= 0) sendControl(DpadGeometry.DIRECTIONS[dir])
                     }
                     true
                 }
