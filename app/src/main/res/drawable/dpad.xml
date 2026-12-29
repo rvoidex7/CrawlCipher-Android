@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="220dp"
+    android:height="220dp"
+    android:viewportWidth="440"
+    android:viewportHeight="440">
+
+    <!-- 0: Up -->
+    <path
+        android:name="dir_0_up"
+        android:pathData="M 206.22 186.74 L 184.03 133.16 L 220 88 L 255.97 133.16 L 233.78 186.74 L 220 167 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 1: Up-Right -->
+    <path
+        android:name="dir_1_up_right"
+        android:pathData="M 233.78 186.74 L 255.97 133.16 L 313.34 126.66 L 306.84 184.03 L 253.26 206.22 L 257.48 182.52 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 2: Right -->
+    <path
+        android:name="dir_2_right"
+        android:pathData="M 253.26 206.22 L 306.84 184.03 L 352 220 L 306.84 255.97 L 253.26 233.78 L 273 220 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 3: Down-Right -->
+    <path
+        android:name="dir_3_down_right"
+        android:pathData="M 253.26 233.78 L 306.84 255.97 L 313.34 313.34 L 255.97 306.84 L 233.78 253.26 L 257.48 257.48 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 4: Down -->
+    <path
+        android:name="dir_4_down"
+        android:pathData="M 233.78 253.26 L 255.97 306.84 L 220 352 L 184.03 306.84 L 206.22 253.26 L 220 273 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 5: Down-Left -->
+    <path
+        android:name="dir_5_down_left"
+        android:pathData="M 206.22 253.26 L 184.03 306.84 L 126.66 313.34 L 133.16 255.97 L 186.74 233.78 L 182.52 257.48 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 6: Left -->
+    <path
+        android:name="dir_6_left"
+        android:pathData="M 186.74 233.78 L 133.16 255.97 L 88 220 L 133.16 184.03 L 186.74 206.22 L 167 220 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 7: Up-Left -->
+    <path
+        android:name="dir_7_up_left"
+        android:pathData="M 186.74 206.22 L 133.16 184.03 L 126.66 126.66 L 184.03 133.16 L 206.22 186.74 L 182.52 182.52 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+
+    <!-- 8: Center button -->
+    <path
+        android:name="center_btn"
+        android:pathData="M 206.22 186.74 L 220 167 L 233.78 186.74 L 257.48 182.52 L 253.26 206.22 L 273 220 L 253.26 233.78 L 257.48 257.48 L 233.78 253.26 L 220 273 L 206.22 253.26 L 182.52 257.48 L 186.74 233.78 L 167 220 L 186.74 206.22 L 182.52 182.52 Z"
+        android:fillColor="#262D3A"
+        android:strokeColor="#0E1118"
+        android:strokeWidth="7.5"
+        android:strokeLineJoin="miter"
+        android:strokeMiterLimit="12" />
+</vector>
