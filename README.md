@@ -53,7 +53,8 @@ Debug builds open the log panel on long-pressing the top-right `ESC` button: aut
 Control mode, driven by the `P=` and `U=` state frames:
 - Controls are hidden during splash, including on first launch; visible buttons pack toward the bottom and right edges, with no gaps left by hidden cells.
 - The 3×3 direction pad covers all 8 directions: its four corner buttons send two arrow sequences in one input tick so the runtime resolves them as a diagonal.
-- Top-right stack: `ESC` changes label with state (`PAUSE`, `RESUME`, `ESC`); `RESTART` appears only while paused (`P=2`), directly below it, and `MENU` appears below that when paused or at game over (`P=2` / `P=3`). The whole stack is hidden in inventory.
+- Top-right stack: `ESC` changes label with state (`PAUSE`, `RESUME`) and is hidden at game over (`P=3`); `RESTART` appears below it when paused or at game over, and `MENU` below that. The whole stack is hidden in inventory.
+- On-screen buttons are built in `MainActivity` from shared size and spacing constants, so every button uses the same dimensions and `3dp` gaps.
 - `P` (autopilot) sits in the center cell of the direction pad while playing.
 - Playing (`P=1`): `SPACE` (fire), `F` (strike), `I` (open inventory), `P` in the pad center, plus the focus strip and direction pad.
 - Inventory (`U=inventory`): a single bottom row in the 3-column panel — `CLOSE` (I) at the left, `UNEQUIP` (U), `EQUIP` (Enter) at the bottom-right corner; the direction pad and focus strip stay visible.

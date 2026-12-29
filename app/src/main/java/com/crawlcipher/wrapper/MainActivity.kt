@@ -5,10 +5,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -35,6 +37,11 @@ class MainActivity : AppCompatActivity() {
     private var corePhase = 0
 
     companion object {
+        private const val GAP_DP = 3
+        private const val PAD_CELL_DP = 48
+        private const val ACTION_WIDTH_DP = 62
+        private const val ACTION_HEIGHT_DP = 40
+        private const val TOP_WIDTH_DP = 64
         private val PLAY_BUTTONS = intArrayOf(
             R.id.controlSpace, R.id.controlF, R.id.controlI
         )
@@ -42,6 +49,8 @@ class MainActivity : AppCompatActivity() {
             R.id.controlClose, R.id.controlU
         )
     }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private val refreshLog = object : Runnable {
         override fun run() {
@@ -84,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         terminalView.setTerminalViewClient(terminalClients)
         terminalView.attachSession(terminalSession)
         terminalClients.setFontSizeSp(12f)
+        buildControls()
         bottomControls = findViewById(R.id.bottomControls)
         dpad = findViewById(R.id.dpad)
         topRightControls = findViewById(R.id.topRightControls)
@@ -124,8 +134,6 @@ class MainActivity : AppCompatActivity() {
         })
 
         val escButton = findViewById<Button>(R.id.controlEsc)
-        escButton.setOnClickListener { sendControl("\u001B") }
-
         if (BuildConfig.DEBUG) {
             debugLogPanel = findViewById(R.id.debugLogPanel)
             debugLogScroll = findViewById(R.id.debugLogScroll)
@@ -155,24 +163,101 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.controlUp).setOnClickListener { sendControl("\u001B[A") }
-        findViewById<Button>(R.id.controlDown).setOnClickListener { sendControl("\u001B[B") }
-        findViewById<Button>(R.id.controlRight).setOnClickListener { sendControl("\u001B[C") }
-        findViewById<Button>(R.id.controlLeft).setOnClickListener { sendControl("\u001B[D") }
-        findViewById<Button>(R.id.controlUpLeft).setOnClickListener { sendControl("\u001B[A\u001B[D") }
-        findViewById<Button>(R.id.controlUpRight).setOnClickListener { sendControl("\u001B[A\u001B[C") }
-        findViewById<Button>(R.id.controlDownLeft).setOnClickListener { sendControl("\u001B[B\u001B[D") }
-        findViewById<Button>(R.id.controlDownRight).setOnClickListener { sendControl("\u001B[B\u001B[C") }
-        findViewById<Button>(R.id.controlSpace).setOnClickListener { sendControl(" ") }
-        findViewById<Button>(R.id.controlF).setOnClickListener { sendControl("f") }
-        findViewById<Button>(R.id.controlP).setOnClickListener { sendControl("p") }
-        findViewById<Button>(R.id.controlI).setOnClickListener { sendControl("i") }
-        findViewById<Button>(R.id.controlClose).setOnClickListener { sendControl("i") }
-        findViewById<Button>(R.id.controlU).setOnClickListener { sendControl("u") }
-        findViewById<Button>(R.id.controlRestart).setOnClickListener { sendControl("r") }
-        findViewById<Button>(R.id.controlSelect).setOnClickListener { sendControl("\r") }
-        findViewById<Button>(R.id.controlM).setOnClickListener { sendControl("m") }
         setupFocusStrip()
+    }
+
+    private fun controlButton(id: Int, text: String, payload: String, sizeSp: Float = 10f): Button =
+        Button(this).apply {
+            this.id = id
+            isFocusable = false
+            this.text = text
+            isAllCaps = false
+            textSize = sizeSp
+            minWidth = 0
+            minHeight = 0
+            setPadding(0, 0, 0, 0)
+            setOnClickListener { sendControl(payload) }
+        }
+
+    private fun <T : View> LinearLayout.addCell(child: T, width: Int, height: Int, index: Int) {
+        val gap = dp(GAP_DP)
+        addView(child, LinearLayout.LayoutParams(width, height).apply {
+            if (index > 0) {
+                if (orientation == LinearLayout.HORIZONTAL) leftMargin = gap else topMargin = gap
+            }
+        })
+    }
+
+    private fun buildControls() {
+        val pad = dp(PAD_CELL_DP)
+        val actionW = dp(ACTION_WIDTH_DP)
+        val actionH = dp(ACTION_HEIGHT_DP)
+        val topW = dp(TOP_WIDTH_DP)
+        val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
+
+        val top = findViewById<LinearLayout>(R.id.topRightControls)
+        listOf(
+            Triple(R.id.controlEsc, "ESC", "\u001B"),
+            Triple(R.id.controlRestart, "RESTART", "r"),
+            Triple(R.id.controlM, "MENU", "m")
+        ).forEachIndexed { i, (id, text, key) ->
+            val b = controlButton(id, text, key)
+            if (i > 0) b.visibility = View.GONE
+            top.addCell(b, topW, actionH, i)
+        }
+
+        val padRoot = findViewById<LinearLayout>(R.id.dpad)
+        val padLayout = listOf(
+            listOf(
+                Triple(R.id.controlUpLeft, "↖", "\u001B[A\u001B[D"),
+                Triple(R.id.controlUp, "↑", "\u001B[A"),
+                Triple(R.id.controlUpRight, "↗", "\u001B[A\u001B[C")
+            ),
+            listOf(
+                Triple(R.id.controlLeft, "←", "\u001B[D"),
+                Triple(R.id.controlP, "P", "p"),
+                Triple(R.id.controlRight, "→", "\u001B[C")
+            ),
+            listOf(
+                Triple(R.id.controlDownLeft, "↙", "\u001B[B\u001B[D"),
+                Triple(R.id.controlDown, "↓", "\u001B[B"),
+                Triple(R.id.controlDownRight, "↘", "\u001B[B\u001B[C")
+            )
+        )
+        padLayout.forEachIndexed { r, cells ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            cells.forEachIndexed { c, (id, text, key) ->
+                val size = if (text.length == 1 && text in "↑↓←→") 22f else 18f
+                row.addCell(controlButton(id, text, key, size), pad, pad, c)
+            }
+            padRoot.addCell(row, wrap, wrap, r)
+        }
+
+        val panel = findViewById<LinearLayout>(R.id.controlPanel)
+        val rows = listOf(
+            listOf(
+                Triple(R.id.controlSpace, "SPACE", " "),
+                Triple(R.id.controlF, "F", "f"),
+                Triple(R.id.controlI, "I", "i")
+            ),
+            listOf(
+                Triple(R.id.controlClose, "CLOSE", "i"),
+                Triple(R.id.controlU, "UNEQUIP", "u"),
+                Triple(R.id.controlSelect, "ENTER", "\r")
+            )
+        )
+        rows.forEachIndexed { r, cells ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END
+            }
+            cells.forEachIndexed { c, (id, text, key) ->
+                val b = controlButton(id, text, key)
+                if (r == 1) b.visibility = View.GONE
+                row.addCell(b, actionW, actionH, c)
+            }
+            panel.addCell(row, wrap, wrap, r)
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -241,7 +326,7 @@ class MainActivity : AppCompatActivity() {
         for (id in PLAY_BUTTONS) {
             findViewById<View>(id).visibility = if (playing) View.VISIBLE else View.GONE
         }
-        findViewById<View>(R.id.controlP).visibility = if (playing) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.controlP).visibility = if (playing) View.VISIBLE else View.INVISIBLE
         for (id in INVENTORY_ONLY_BUTTONS) {
             findViewById<View>(id).visibility = if (inventory) View.VISIBLE else View.GONE
         }
@@ -251,9 +336,11 @@ class MainActivity : AppCompatActivity() {
         select.text = if (inventory) "EQUIP" else "ENTER"
         topRightControls.visibility = if (visible && !inventory) View.VISIBLE else View.GONE
         findViewById<View>(R.id.controlRestart).visibility =
-            if (corePhase == 2) View.VISIBLE else View.GONE
+            if (ended) View.VISIBLE else View.GONE
         findViewById<View>(R.id.controlM).visibility =
             if (ended) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.controlEsc).visibility =
+            if (corePhase == 3) View.GONE else View.VISIBLE
         findViewById<View>(R.id.focusStrip).visibility =
             if (playing || inventory) View.VISIBLE else View.INVISIBLE
         val esc = findViewById<Button>(R.id.controlEsc)
