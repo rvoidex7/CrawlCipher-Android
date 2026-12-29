@@ -255,7 +255,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.controlM).visibility =
             if (ended) View.VISIBLE else View.GONE
         findViewById<View>(R.id.focusStrip).visibility =
-            if (playing || inventory) View.VISIBLE else View.GONE
+            if (playing || inventory) View.VISIBLE else View.INVISIBLE
         val esc = findViewById<Button>(R.id.controlEsc)
         esc.text = when (corePhase) {
             1 -> "PAUSE"
