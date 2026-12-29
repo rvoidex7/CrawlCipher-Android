@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
@@ -176,6 +178,11 @@ class MainActivity : AppCompatActivity() {
             minWidth = 0
             minHeight = 0
             setPadding(0, 0, 0, 0)
+            stateListAnimator = null
+            background = GradientDrawable().apply {
+                setColor(Color.argb(0x44, 0x77, 0x77, 0x77))
+                cornerRadius = dp(4).toFloat()
+            }
             setOnClickListener { sendControl(payload) }
         }
 
