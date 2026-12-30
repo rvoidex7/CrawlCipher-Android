@@ -7,7 +7,7 @@ Android wrapper for [CrawlCipher](https://github.com/rvoidex7/CrawlCipher): host
 1. `app/src/main/cpp/pty_bridge.cpp` (`libcrawlcipher_pty.so`) creates a PTY and calls `crawlcipher_run()` from `libcrawlcipher_runtime.so` on a native thread. The Rust TUI loads `libCrawlCipher.Core.so` (C# NativeAOT game engine) over its C ABI.
 2. `TerminalHost` reads PTY output into `com.termux.terminal.TerminalSession` (an in-process adapter over `PtySession`); `com.termux.view.TerminalView` renders the grid and handles touch, pinch-zoom, selection, clipboard, and hardware keys. Size changes go back to the PTY via `TIOCSWINSZ`.
 3. On-screen controls in `activity_main.xml` / `MainActivity.kt` send game input through the same PTY. No WebView, no `libtermux.so`, no child shell process; the soft keyboard stays hidden.
-4. The runtime emits in-band state frames over the PTY: `P=<phase>` from the C# core simulation phase and `U=<state>` (`splash`, `menu`, `playing`, `inventory`) from the Rust UI. `SessionSignalParser` removes them before terminal rendering; UI state drives on-screen control visibility (hidden during splash, including on first launch) and debug logging.
+4. The runtime emits in-band state frames over the PTY: `P=<phase>` from the C# core simulation phase, `U=<state>` (`splash`, `menu`, `playing`, `inventory`) from the Rust UI, and `A=<mask>:<0|1>` with the core's valid direction bitmask and strike availability. `SessionSignalParser` removes them before terminal rendering; these frames drive on-screen control visibility and state-aware directions (hidden during splash, including on first launch) and debug logging.
 
 Termux modules are pinned to `v0.118.0` under `vendor/termux/` with their Apache-2.0 license files. Local patches are limited to `TerminalSession.java` (in-process host) and `TextSelectionCursorController.java` (removed `ACTION_MORE`).
 
@@ -52,11 +52,11 @@ Debug builds open the log panel on long-pressing the top-right `ESC` button: aut
 
 Control mode, driven by the `P=` and `U=` state frames:
 - Controls are hidden during splash, including on first launch; visible buttons stay anchored to the bottom and right edges, and inactive cells stay reserved (`INVISIBLE`) so the pad and `ENTER` never shift.
-- The 8-direction pad uses `res/drawable/dpad.xml` as a single semi-transparent view: angle hit-testing maps touch position to one of 8 directions, sliding a held finger across wedges changes direction continuously, and diagonal directions send two arrow sequences in one input tick.
+- The 8-direction pad uses `res/drawable/dpad.xml` as a layered semi-transparent view: angle hit-testing maps touch position to one of 8 directions, sliding a held finger across wedges changes direction continuously, and diagonal directions send two arrow sequences in one input tick. During gameplay, `A=` hides and ignores wedges whose direction bit is `0` (the core's movement legality, including 180° turns, energy, obstacles, and stun); the center `P` wedge stays active.
 - Top-right stack: `ESC` changes label with state (`PAUSE`, `RESUME`) and is hidden at game over (`P=3`); `RESTART` appears below it when paused or at game over, and `MENU` below that. The whole stack is hidden in inventory.
 - On-screen buttons are built in `MainActivity` from shared size and spacing constants, with the same semi-transparent style as the focus strip and `3dp` gaps.
 - `P` (autopilot) is triggered by tapping the center wedge of the direction pad while playing.
-- Playing (`P=1`): `SPACE` (fire), `F` (strike), `I` (open inventory), `P` at the pad center, plus the focus strip and direction pad.
+- Playing (`P=1`): `SPACE` (fire), `F` (strike, shown only when the core reports a strike preview), `I` (open inventory), `P` at the pad center, plus the focus strip and direction pad.
 - Inventory (`U=inventory`): a single bottom row in the 3-column panel — `CLOSE` (I) at the left, `UNEQUIP` (U), `EQUIP` (Enter) at the bottom-right corner; the direction pad and focus strip stay visible.
 - Menu (`P=0`) shows `ENTER` at the bottom-right corner and `ESC`.
 - A thin horizontal `Z ⟷ A` strip between the direction pad and the button panel controls segment focus: horizontal sliding sends `A`/`Z` step by step, tapping the right/left end sends one step, and holding an end sends `Shift+A`/`Shift+Z` to jump to the head or tail.

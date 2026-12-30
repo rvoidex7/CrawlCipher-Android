@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
@@ -40,6 +41,8 @@ class MainActivity : AppCompatActivity() {
     private var uiState = ""
     private var corePhase = 0
     private var gameplayActive = false
+    private var validMovesMask = 0
+    private var canStrike = false
 
     companion object {
         private const val GAP_DP = 3
@@ -52,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         private const val ACTION_HEIGHT_DP = 40
         private const val TOP_WIDTH_DP = 64
         private val PLAY_BUTTONS = intArrayOf(
-            R.id.controlSpace, R.id.controlF, R.id.controlI
+            R.id.controlSpace, R.id.controlI
         )
         private val INVENTORY_ONLY_BUTTONS = intArrayOf(
             R.id.controlClose, R.id.controlU
@@ -124,6 +127,14 @@ class MainActivity : AppCompatActivity() {
             override fun onCorePhase(phase: Int) {
                 runOnUiThread {
                     corePhase = phase
+                    applyControlMode()
+                }
+            }
+
+            override fun onMoveAvailability(mask: Int, strike: Boolean) {
+                runOnUiThread {
+                    validMovesMask = mask
+                    canStrike = strike
                     applyControlMode()
                 }
             }
@@ -305,6 +316,16 @@ class MainActivity : AppCompatActivity() {
         update()
     }
 
+    private fun directionAllowed(dir: Int): Boolean =
+        dir < 0 || !gameplayActive || DpadGeometry.directionAllowed(validMovesMask, dir)
+
+    private fun applyDpadAvailability() {
+        val layers = dpad.background as? LayerDrawable ?: return
+        for (dir in 0..7) {
+            layers.getDrawable(dir).alpha = if (directionAllowed(dir)) 255 else 0
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun setupDpad() {
         var lastDirection = -2
@@ -319,7 +340,7 @@ class MainActivity : AppCompatActivity() {
                     val dir = directionAt(view, event.x, event.y)
                     lastDirection = dir
                     pressedCenter = dir == -1
-                    if (dir >= 0) sendControl(DpadGeometry.DIRECTIONS[dir])
+                    if (dir >= 0 && directionAllowed(dir)) sendControl(DpadGeometry.DIRECTIONS[dir])
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -327,7 +348,7 @@ class MainActivity : AppCompatActivity() {
                     if (dir != lastDirection) {
                         lastDirection = dir
                         pressedCenter = false
-                        if (dir >= 0) sendControl(DpadGeometry.DIRECTIONS[dir])
+                        if (dir >= 0 && directionAllowed(dir)) sendControl(DpadGeometry.DIRECTIONS[dir])
                     }
                     true
                 }
@@ -410,6 +431,8 @@ class MainActivity : AppCompatActivity() {
         for (id in PLAY_BUTTONS) {
             findViewById<View>(id).visibility = if (playing) View.VISIBLE else View.GONE
         }
+        findViewById<View>(R.id.controlF).visibility =
+            if (playing && canStrike) View.VISIBLE else View.GONE
         for (id in INVENTORY_ONLY_BUTTONS) {
             findViewById<View>(id).visibility = if (inventory) View.VISIBLE else View.GONE
         }
@@ -432,6 +455,7 @@ class MainActivity : AppCompatActivity() {
             2 -> "RESUME"
             else -> "ESC"
         }
+        applyDpadAvailability()
     }
 
     override fun onStart() {

@@ -1,97 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="220dp"
-    android:height="220dp"
-    android:viewportWidth="270"
-    android:viewportHeight="270">
-
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 0: Up -->
-    <path
-        android:name="dir_0_up"
-        android:pathData="M 121.22 101.74 L 99.03 48.16 L 135 3 L 170.97 48.16 L 148.78 101.74 L 135 82 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_0_up"
+                android:pathData="M 121.22 101.74 L 99.03 48.16 L 135 3 L 170.97 48.16 L 148.78 101.74 L 135 82 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 1: Up-Right -->
-    <path
-        android:name="dir_1_up_right"
-        android:pathData="M 148.78 101.74 L 170.97 48.16 L 228.34 41.66 L 221.84 99.03 L 168.26 121.22 L 172.48 97.52 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_1_up_right"
+                android:pathData="M 148.78 101.74 L 170.97 48.16 L 228.34 41.66 L 221.84 99.03 L 168.26 121.22 L 172.48 97.52 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 2: Right -->
-    <path
-        android:name="dir_2_right"
-        android:pathData="M 168.26 121.22 L 221.84 99.03 L 267 135 L 221.84 170.97 L 168.26 148.78 L 188 135 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_2_right"
+                android:pathData="M 168.26 121.22 L 221.84 99.03 L 267 135 L 221.84 170.97 L 168.26 148.78 L 188 135 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 3: Down-Right -->
-    <path
-        android:name="dir_3_down_right"
-        android:pathData="M 168.26 148.78 L 221.84 170.97 L 228.34 228.34 L 170.97 221.84 L 148.78 168.26 L 172.48 172.48 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_3_down_right"
+                android:pathData="M 168.26 148.78 L 221.84 170.97 L 228.34 228.34 L 170.97 221.84 L 148.78 168.26 L 172.48 172.48 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 4: Down -->
-    <path
-        android:name="dir_4_down"
-        android:pathData="M 148.78 168.26 L 170.97 221.84 L 135 267 L 99.03 221.84 L 121.22 168.26 L 135 188 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_4_down"
+                android:pathData="M 148.78 168.26 L 170.97 221.84 L 135 267 L 99.03 221.84 L 121.22 168.26 L 135 188 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 5: Down-Left -->
-    <path
-        android:name="dir_5_down_left"
-        android:pathData="M 121.22 168.26 L 99.03 221.84 L 41.66 228.34 L 48.16 170.97 L 101.74 148.78 L 97.52 172.48 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_5_down_left"
+                android:pathData="M 121.22 168.26 L 99.03 221.84 L 41.66 228.34 L 48.16 170.97 L 101.74 148.78 L 97.52 172.48 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 6: Left -->
-    <path
-        android:name="dir_6_left"
-        android:pathData="M 101.74 148.78 L 48.16 170.97 L 3 135 L 48.16 99.03 L 101.74 121.22 L 82 135 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_6_left"
+                android:pathData="M 101.74 148.78 L 48.16 170.97 L 3 135 L 48.16 99.03 L 101.74 121.22 L 82 135 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 7: Up-Left -->
-    <path
-        android:name="dir_7_up_left"
-        android:pathData="M 101.74 121.22 L 48.16 99.03 L 41.66 41.66 L 99.03 48.16 L 121.22 101.74 L 97.52 97.52 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="dir_7_up_left"
+                android:pathData="M 101.74 121.22 L 48.16 99.03 L 41.66 41.66 L 99.03 48.16 L 121.22 101.74 L 97.52 97.52 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
 
     <!-- 8: Center button -->
-    <path
-        android:name="center_btn"
-        android:pathData="M 121.22 101.74 L 135 82 L 148.78 101.74 L 172.48 97.52 L 168.26 121.22 L 188 135 L 168.26 148.78 L 172.48 172.48 L 148.78 168.26 L 135 188 L 121.22 168.26 L 97.52 172.48 L 101.74 148.78 L 82 135 L 101.74 121.22 L 97.52 97.52 Z"
-        android:fillColor="#44262D3A"
-        android:strokeColor="#0E1118"
-        android:strokeWidth="4.5"
-        android:strokeLineJoin="miter"
-        android:strokeMiterLimit="12" />
-</vector>
+    <item>
+        <vector android:width="270dp" android:height="270dp"
+            android:viewportWidth="270" android:viewportHeight="270">
+            <path
+                android:name="center_btn"
+                android:pathData="M 121.22 101.74 L 135 82 L 148.78 101.74 L 172.48 97.52 L 168.26 121.22 L 188 135 L 168.26 148.78 L 172.48 172.48 L 148.78 168.26 L 135 188 L 121.22 168.26 L 97.52 172.48 L 101.74 148.78 L 82 135 L 101.74 121.22 L 97.52 97.52 Z"
+                android:fillColor="#44262D3A"
+                android:strokeColor="#0E1118"
+                android:strokeWidth="4.5"
+                android:strokeLineJoin="miter"
+                android:strokeMiterLimit="12" />
+        </vector>
+    </item>
+</layer-list>

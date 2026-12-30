@@ -36,6 +36,17 @@ class DpadGeometryTest {
     }
 
     @Test
+    fun availabilityMaskMatchesWedgeBits() {
+        val mask = (1 shl 0) or (1 shl 2) or (1 shl 5)
+        for (dir in 0..7) {
+            assertEquals(dir in listOf(0, 2, 5), DpadGeometry.directionAllowed(mask, dir))
+        }
+        for (dir in 0..7) {
+            assertEquals(false, DpadGeometry.directionAllowed(0, dir))
+        }
+    }
+
+    @Test
     fun focusStripAvoidsPadHorizontalSpan() {
         val (wideLeft, wideAbove) = DpadGeometry.focusStripPlacement(800f, 100, 280, 208)
         assertEquals(388, wideLeft)

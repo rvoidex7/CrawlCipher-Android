@@ -23,6 +23,8 @@ object DpadGeometry {
         return round(angle / 45.0).toInt() % 8
     }
 
+    fun directionAllowed(mask: Int, dir: Int): Boolean = ((mask shr dir) and 1) != 0
+
     // Returns (leftMarginDp, placeAbovePad) so the focus strip never overlaps the pad's horizontal span.
     fun focusStripPlacement(
         screenWidthDp: Float, xDp: Int, sizeDp: Int, panelWidthDp: Int

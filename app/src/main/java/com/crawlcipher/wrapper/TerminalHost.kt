@@ -10,6 +10,7 @@ class TerminalHost(
         fun onOutput(bytes: ByteArray)
         fun onUiState(state: String)
         fun onCorePhase(phase: Int)
+        fun onMoveAvailability(mask: Int, canStrike: Boolean)
         fun onStatus(text: String)
         fun onExit(exitCode: Int)
     }
@@ -24,6 +25,13 @@ class TerminalHost(
             "U" -> {
                 debugLog?.add("state", "UI state $value")
                 listener.onUiState(value)
+            }
+            "A" -> {
+                val parts = value.split(':')
+                val mask = parts[0].toIntOrNull() ?: 0
+                val canStrike = parts.getOrNull(1) == "1"
+                debugLog?.add("state", "Move availability $mask:$canStrike")
+                listener.onMoveAvailability(mask, canStrike)
             }
         }
     }
